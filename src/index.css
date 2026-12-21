@@ -1,0 +1,485 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Helvetica Neue", Helvetica, Arial, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #111111;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ===========================
+   UI / Modal / Tab Animations
+   =========================== */
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-slide-up-mobile {
+  0% {
+    opacity: 0.4;
+    transform: translateY(100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheet-nudge-down-mobile {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  26% {
+    opacity: 1;
+    transform: translateY(-10px);
+  }
+  100% {
+    opacity: 0.35;
+    transform: translateY(105%);
+  }
+}
+
+@keyframes sheet-slide-up-desktop {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sheet-nudge-down-desktop {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  26% {
+    opacity: 1;
+    transform: translateY(-12px) scale(1.015);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(44px) scale(0.95);
+  }
+}
+
+@keyframes overlay-screen-in {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes overlay-screen-out {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  24% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1.008);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(48px) scale(0.98);
+  }
+}
+
+@keyframes view-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes item-pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tab-indicator-in {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.3);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+.anim-backdrop-in {
+  animation: backdrop-in 240ms ease-out forwards;
+}
+
+.anim-backdrop-out {
+  animation: backdrop-out 300ms ease-in forwards;
+}
+
+.anim-sheet-in {
+  animation: sheet-slide-up-mobile 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-sheet-out {
+  animation: sheet-nudge-down-mobile 340ms cubic-bezier(0.36, 0, 0.66, 1) forwards;
+}
+
+@media (min-width: 640px) {
+  .anim-sheet-in {
+    animation: sheet-slide-up-desktop 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .anim-sheet-out {
+    animation: sheet-nudge-down-desktop 320ms cubic-bezier(0.36, 0, 0.66, 1) forwards;
+  }
+}
+
+.anim-overlay-in {
+  animation: overlay-screen-in 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-overlay-out {
+  animation: overlay-screen-out 330ms cubic-bezier(0.36, 0, 0.66, 1) forwards;
+}
+
+.anim-view-enter {
+  animation: view-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-pop-in {
+  animation: item-pop-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-tab-indicator {
+  transform-origin: center;
+  animation: tab-indicator-in 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ===================================================
+   Daily Goal Bar — Unique Animation Per Progress Tier
+   0%–24%:  NO animation (calm slate)
+   25%–49%: Ocean beach waves (blue)
+   50%–74%: Sunbeam golden tide (amber/gold)
+   75%–99%: Diagonal energy stripes (cyan-teal)
+   100%–149%: Luminous sheen sweep + emerald glow (green)
+   150%–199%: Aurora prism flow + starlight sparkles + violet glow
+   200%+:   One big continuous full-width roaring flame + ember flow + rising sparks
+   =================================================== */
+
+/* 25% — Beach ocean waves */
+@keyframes wave-drift-front {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes wave-drift-back {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.goal-wave-front {
+  animation: wave-drift-front 3.6s linear infinite;
+}
+
+.goal-wave-back {
+  animation: wave-drift-back 5.2s linear infinite;
+}
+
+/* 50% — Warm golden sunbeam tide */
+@keyframes sunbeam-tide {
+  0%, 100% {
+    background-position: 0% 50%;
+    filter: brightness(1);
+  }
+  50% {
+    background-position: 100% 50%;
+    filter: brightness(1.12);
+  }
+}
+
+.goal-sunbeam-tide {
+  background-image: linear-gradient(
+    90deg,
+    #d97706 0%,
+    #f59e0b 28%,
+    #fde047 50%,
+    #f59e0b 72%,
+    #d97706 100%
+  );
+  background-size: 240% 100%;
+  animation: sunbeam-tide 3.1s ease-in-out infinite;
+}
+
+/* 75% — Flowing diagonal energy stripes */
+@keyframes stripes-flow {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 28px 0;
+  }
+}
+
+.goal-stripes-flow {
+  background-image: linear-gradient(90deg, #06b6d4 0%, #0d9488 100%);
+}
+
+.goal-stripes-flow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.3) 0px,
+    rgba(255, 255, 255, 0.3) 6px,
+    transparent 6px,
+    transparent 14px
+  );
+  background-size: 28px 28px;
+  animation: stripes-flow 1.15s linear infinite;
+}
+
+/* 100% — Emerald sheen sweep + soft green aura pulse (ONLY 100% uses sheen) */
+@keyframes goal-sheen {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+@keyframes glow-green {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0), 0 0 10px -2px rgba(16, 185, 129, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14), 0 0 18px -2px rgba(16, 185, 129, 0.48);
+  }
+}
+
+.goal-sheen-emerald::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 44%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.45),
+    transparent
+  );
+  animation: goal-sheen 2.4s ease-in-out infinite;
+}
+
+.goal-glow-green {
+  animation: glow-green 2.4s ease-in-out infinite;
+}
+
+/* 150% — Aurora prism gradient + twinkling starlight sparkles + violet aura */
+@keyframes prism-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes glow-violet {
+  0%, 100% {
+    box-shadow: 0 0 12px -4px rgba(139, 92, 246, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 24px -2px rgba(168, 85, 247, 0.62);
+  }
+}
+
+@keyframes star-twinkle {
+  0%, 100% {
+    opacity: 0.15;
+    transform: scale(0.55) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25) rotate(45deg);
+  }
+}
+
+.goal-prism-flow {
+  background-size: 240% 100%;
+  animation: prism-flow 2.5s ease-in-out infinite;
+}
+
+.goal-glow-violet {
+  animation: glow-violet 2.2s ease-in-out infinite;
+}
+
+.goal-twinkle {
+  animation: star-twinkle 1.6s ease-in-out infinite;
+}
+
+/* 200%+ — Continuous roaring full-width flame + ember flow + rising sparks */
+@keyframes ember-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes flame-sheet-back {
+  0%, 100% {
+    transform: scaleY(0.92) translateX(0);
+  }
+  33% {
+    transform: scaleY(1.1) translateX(-1%);
+  }
+  66% {
+    transform: scaleY(0.98) translateX(1%);
+  }
+}
+
+@keyframes flame-sheet-mid {
+  0%, 100% {
+    transform: scaleY(1.06) translateX(0.6%);
+  }
+  40% {
+    transform: scaleY(0.88) translateX(-0.8%);
+  }
+  75% {
+    transform: scaleY(1.14) translateX(0.4%);
+  }
+}
+
+@keyframes flame-sheet-core {
+  0%, 100% {
+    transform: scaleY(0.95) scaleX(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scaleY(1.18) scaleX(1.01);
+    opacity: 1;
+  }
+}
+
+@keyframes spark-rise {
+  0% {
+    transform: translateY(2px) scale(1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(-20px) scale(0.25);
+    opacity: 0;
+  }
+}
+
+.goal-ember-flow {
+  background-size: 200% 100%;
+  animation: ember-flow 2.1s ease infinite;
+}
+
+.goal-flame-back {
+  transform-origin: bottom center;
+  animation: flame-sheet-back 1.45s ease-in-out infinite;
+}
+
+.goal-flame-mid {
+  transform-origin: bottom center;
+  animation: flame-sheet-mid 1.05s ease-in-out infinite;
+}
+
+.goal-flame-core {
+  transform-origin: bottom center;
+  animation: flame-sheet-core 0.8s ease-in-out infinite;
+}
+
+.goal-spark {
+  animation: spark-rise 1.35s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

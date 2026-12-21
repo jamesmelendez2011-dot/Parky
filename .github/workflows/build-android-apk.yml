@@ -1,0 +1,112 @@
+name: Build Parky Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-apk:
+    name: Build downloadable Parky-Android.apk
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java 21 (Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install ImageMagick for launcher icons
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
+
+      - name: Install dependencies and build web bundle
+        run: |
+          npm install
+          npm run build
+
+      - name: Generate native Android project via Capacitor
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Configure Android permissions for live timer bar and vibration
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          for PERM in \
+            "android.permission.POST_NOTIFICATIONS" \
+            "android.permission.VIBRATE" \
+            "android.permission.WAKE_LOCK" \
+            "android.permission.SCHEDULE_EXACT_ALARM" \
+            "android.permission.USE_EXACT_ALARM" \
+            "android.permission.RECEIVE_BOOT_COMPLETED"; do
+            if ! grep -q "$PERM" "$MANIFEST"; then
+              sed -i "s|<application|<uses-permission android:name=\"$PERM\" />\n    <application|" "$MANIFEST"
+            fi
+          done
+
+      - name: Apply exact Parky infinity logo as Android launcher and notification icons
+        run: |
+          ICON_SRC="public/pwa-512x512.png"
+          BADGE_SRC="public/badge-96x96.png"
+          RES_DIR="android/app/src/main/res"
+
+          # Generate standard launcher and round icons for every Android density
+          declare -A SIZES=(
+            ["mipmap-mdpi"]=48
+            ["mipmap-hdpi"]=72
+            ["mipmap-xhdpi"]=96
+            ["mipmap-xxhdpi"]=144
+            ["mipmap-xxxhdpi"]=192
+          )
+          for FOLDER in "${!SIZES[@]}"; do
+            SIZE="${SIZES[$FOLDER]}"
+            mkdir -p "$RES_DIR/$FOLDER"
+            convert "$ICON_SRC" -resize "${SIZE}x${SIZE}" -background white -gravity center -extent "${SIZE}x${SIZE}" "$RES_DIR/$FOLDER/ic_launcher.png"
+            convert "$ICON_SRC" -resize "${SIZE}x${SIZE}" -background white -gravity center -extent "${SIZE}x${SIZE}" "$RES_DIR/$FOLDER/ic_launcher_round.png"
+            convert "$ICON_SRC" -resize "$((SIZE * 7 / 10))x$((SIZE * 7 / 10))" -background white -gravity center -extent "${SIZE}x${SIZE}" "$RES_DIR/$FOLDER/ic_launcher_foreground.png"
+          done
+
+          # Force crisp white adaptive icon background
+          mkdir -p "$RES_DIR/values"
+          cat > "$RES_DIR/values/ic_launcher_background.xml" <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#FFFFFF</color>
+          </resources>
+          EOF
+
+          # Small monochrome status bar icon for the live timer notification
+          mkdir -p "$RES_DIR/drawable"
+          cp "$BADGE_SRC" "$RES_DIR/drawable/ic_stat_parky.png"
+
+      - name: Build Android APK (Debug)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare named APK artifact
+        run: |
+          mkdir -p out-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk out-apk/Parky-Android.apk
+
+      - name: Upload Parky-Android.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: Parky-Android-APK
+          path: out-apk/Parky-Android.apk
+          retention-days: 30
