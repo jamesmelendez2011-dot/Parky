@@ -14,6 +14,7 @@ import { countAndroidChecklistDone } from '../core/engine';
 import { AndroidSetupChecklist } from '../core/types';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { RELEASES_LATEST_URL } from '../services/appUpdates';
 import {
   isRunningAsStandaloneAndroidApk,
   NotificationSupportStatus,
@@ -115,9 +116,8 @@ export function AndroidSetupModal({
   const allDone = progress.done === progress.total;
 
   const handleCopyBuildInfo = async () => {
-    const summary = 'App name: Parky | Android ID: app.parky.focus | Workflow: Build Parky Android APK';
     try {
-      await navigator.clipboard.writeText(summary);
+      await navigator.clipboard.writeText(RELEASES_LATEST_URL);
       setCopiedId(true);
       window.setTimeout(() => setCopiedId(false), 2200);
     } catch {
@@ -482,10 +482,10 @@ export function AndroidSetupModal({
                       </span>
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-[#111111]">
-                          Let GitHub build your APK automatically
+                          GitHub builds &amp; publishes your latest release
                         </p>
                         <p className="mt-0.5 text-xs leading-relaxed text-[#525252]">
-                          Open the <strong>Actions</strong> tab on GitHub and wait about 2–4 minutes for <strong>Build Parky Android APK</strong> to show a green checkmark.
+                          Wait about 2–3 minutes for <strong>Build Parky Android APK</strong> to turn green. It automatically puts <strong>Parky-Android.apk</strong> on your permanent <strong>Releases</strong> page.
                         </p>
                       </div>
                     </li>
@@ -495,10 +495,10 @@ export function AndroidSetupModal({
                       </span>
                       <div className="min-w-0">
                         <p className="text-xs font-semibold text-[#111111]">
-                          Download and tap to install on Android
+                          Share one link &amp; tap to install
                         </p>
                         <p className="mt-0.5 text-xs leading-relaxed text-[#525252]">
-                          Download <strong>Parky-Android-APK</strong>, unzip it on your phone, tap <strong>Parky-Android.apk</strong>, and allow install. It opens on its own—never in Chrome.
+                          Anyone can open your Releases link, tap <strong>Parky-Android.apk</strong> (no unzip needed), and install it right onto their phone—never in Chrome.
                         </p>
                       </div>
                     </li>
@@ -507,10 +507,10 @@ export function AndroidSetupModal({
                   <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] px-4 py-3">
                     <div className="min-w-0">
                       <p className="text-[11px] font-medium text-[#707070]">
-                        App ID · Workflow
+                        Permanent download link
                       </p>
                       <p className="truncate font-mono text-xs text-[#111111]">
-                        app.parky.focus
+                        {RELEASES_LATEST_URL.replace('https://', '')}
                       </p>
                     </div>
                     <button
@@ -528,7 +528,7 @@ export function AndroidSetupModal({
                       ) : (
                         <>
                           <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Copy details</span>
+                          <span>Copy link</span>
                         </>
                       )}
                     </button>

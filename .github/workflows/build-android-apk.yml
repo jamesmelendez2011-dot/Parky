@@ -6,12 +6,16 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android-apk:
     name: Build downloadable Parky-Android.apk
     runs-on: ubuntu-latest
+
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: 1.0.${{ github.run_number }}
 
     steps:
       - name: Check out repository
@@ -32,6 +36,10 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends imagemagick
 
       - name: Install dependencies and build web bundle
+        env:
+          VITE_APP_VERSION: ${{ env.VERSION_NAME }}
+          VITE_APP_BUILD: ${{ env.VERSION_CODE }}
+          VITE_GITHUB_REPO: ${{ github.repository }}
         run: |
           npm install --legacy-peer-deps
           npm run build
@@ -42,6 +50,19 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+
+      - name: Set Android app version
+        run: |
+          if [ -f "android/app/build.gradle" ]; then
+            GRADLE_FILE="android/app/build.gradle"
+            sed -i -E "s/(versionCode[[:space:]]*=?\s*)[0-9]+/\1${VERSION_CODE}/" "$GRADLE_FILE"
+            sed -i -E "s/(versionName[[:space:]]*=?\s*)\"[^\"]*\"/\1\"${VERSION_NAME}\"/" "$GRADLE_FILE"
+          elif [ -f "android/app/build.gradle.kts" ]; then
+            GRADLE_FILE="android/app/build.gradle.kts"
+            sed -i -E "s/(versionCode[[:space:]]*=[[:space:]]*)[0-9]+/\1${VERSION_CODE}/" "$GRADLE_FILE"
+            sed -i -E "s/(versionName[[:space:]]*=[[:space:]]*)\"[^\"]*\"/\1\"${VERSION_NAME}\"/" "$GRADLE_FILE"
+          fi
+          echo "Configured Android version ${VERSION_NAME} (code ${VERSION_CODE})"
 
       - name: Configure Android permissions for live timer bar and vibration
         run: |
@@ -93,21 +114,67 @@ jobs:
           mkdir -p "$RES_DIR/drawable"
           cp "$BADGE_SRC" "$RES_DIR/drawable/ic_stat_parky.png"
 
-      - name: Build Android APK (Debug)
+      - name: Build Android APK
+        id: build_apk
         working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          mkdir -p ../out-apk
 
-      - name: Prepare named APK artifact
-        run: |
-          mkdir -p out-apk
-          cp android/app/build/outputs/apk/debug/app-debug.apk out-apk/Parky-Android.apk
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "Signing release APK with repository keystore secret..."
+            echo "$KEYSTORE_B64" | base64 -d > app/parky-release.jks
+            ./gradlew assembleRelease --no-daemon \
+              -Pandroid.injected.signing.store.file="$(pwd)/app/parky-release.jks" \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASS" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASS"
+            rm -f app/parky-release.jks
+            cp app/build/outputs/apk/release/app-release.apk ../out-apk/Parky-Android.apk
+            echo "build_mode=release-signed" >> "$GITHUB_OUTPUT"
+          else
+            echo "No release keystore secrets found; building debug APK."
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../out-apk/Parky-Android.apk
+            echo "build_mode=debug" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Upload Parky-Android.apk
+      - name: Upload Parky-Android.apk artifact
         uses: actions/upload-artifact@v4
         with:
           name: Parky-Android-APK
           path: out-apk/Parky-Android.apk
           retention-days: 30
+
+      - name: Publish public GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_MODE: ${{ steps.build_apk.outputs.build_mode }}
+        run: |
+          TAG="v${VERSION_NAME}"
+          if [ "$BUILD_MODE" = "release-signed" ]; then
+            SIGNING_NOTE="Signed release build — installs directly over previous signed versions without losing saved data."
+          else
+            SIGNING_NOTE="Preview debug build (no release keystore secrets configured yet). To let future updates install cleanly over older versions for everyone, add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD in GitHub Settings → Secrets."
+          fi
+
+          printf '%s\n\n%s\n%s\n' \
+            "Download **Parky-Android.apk** below and tap it on your Android phone to install." \
+            "**Version:** ${VERSION_NAME} (build ${VERSION_CODE})" \
+            "**Signing:** ${SIGNING_NOTE}" > /tmp/parky-release-notes.md
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out-apk/Parky-Android.apk --clobber
+            gh release edit "$TAG" --title "Parky ${TAG}" --notes-file /tmp/parky-release-notes.md --latest
+          else
+            gh release create "$TAG" out-apk/Parky-Android.apk \
+              --title "Parky ${TAG}" \
+              --notes-file /tmp/parky-release-notes.md \
+              --latest
+          fi

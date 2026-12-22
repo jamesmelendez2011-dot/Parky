@@ -1,9 +1,26 @@
 import { useEffect, useState } from 'react';
-import { Bell, ChevronRight, Download, Smartphone, Volume2, X } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  ChevronRight,
+  Copy,
+  Download,
+  ExternalLink,
+  RefreshCw,
+  Smartphone,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { countAndroidChecklistDone } from '../core/engine';
 import { formatDuration } from '../core/time';
 import { AndroidSetupChecklist, StartCountdownSeconds } from '../core/types';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import {
+  APP_VERSION,
+  checkForLatestRelease,
+  RELEASES_LATEST_URL,
+  UpdateCheckResult,
+} from '../services/appUpdates';
 import { NotificationSupportStatus } from '../services/notifications';
 import { DurationWheelPicker } from './DurationWheelPicker';
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence';
@@ -49,8 +66,28 @@ export function SettingsModal({
 }: SettingsModalProps) {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
+  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
+  const [copiedDownloadLink, setCopiedDownloadLink] = useState(false);
   const setupProgress = countAndroidChecklistDone(androidChecklist);
   const setupComplete = setupProgress.done === setupProgress.total;
+
+  const handleCheckUpdate = async () => {
+    setIsCheckingUpdate(true);
+    const result = await checkForLatestRelease();
+    setUpdateResult(result);
+    setIsCheckingUpdate(false);
+  };
+
+  const handleCopyDownloadLink = async () => {
+    try {
+      await navigator.clipboard.writeText(RELEASES_LATEST_URL);
+      setCopiedDownloadLink(true);
+      window.setTimeout(() => setCopiedDownloadLink(false), 2200);
+    } catch {
+      setCopiedDownloadLink(false);
+    }
+  };
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -374,6 +411,112 @@ export function SettingsModal({
                     )}
                   </div>
                 ) : null}
+              </div>
+            )}
+          </div>
+
+          {/* App Updates & Shareable Download Link */}
+          <div className="border-t border-[#E5E5E5] pt-5">
+            <div className="flex items-baseline justify-between gap-2">
+              <h3 className="text-sm font-medium text-[#111111]">
+                App updates
+              </h3>
+              <span
+                data-testid="settings-app-version"
+                className="font-mono text-xs font-medium tabular-nums text-[#707070]"
+              >
+                v{APP_VERSION}
+              </span>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-[#707070]">
+              Share one permanent download link or check whether a newer Android APK is ready.
+            </p>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void handleCheckUpdate();
+                }}
+                disabled={isCheckingUpdate}
+                data-testid="check-updates-btn"
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-xs font-medium text-[#111111] transition-colors hover:border-[#111111] disabled:opacity-60"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${isCheckingUpdate ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{isCheckingUpdate ? 'Checking…' : 'Check updates'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  void handleCopyDownloadLink();
+                }}
+                data-testid="copy-release-link-btn"
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-xs font-medium text-[#111111] transition-colors hover:border-[#111111]"
+              >
+                {copiedDownloadLink ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+                    <span className="text-emerald-700">Link copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Copy APK link</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {updateResult?.status === 'up_to_date' && (
+              <p className="anim-pop-in mt-2.5 flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>You have the latest version (v{updateResult.latestVersion}).</span>
+              </p>
+            )}
+
+            {updateResult?.status === 'update_available' && (
+              <div className="anim-pop-in mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5">
+                <p className="text-xs font-medium text-emerald-900">
+                  New version <strong>v{updateResult.latestVersion}</strong> is ready.
+                </p>
+                <a
+                  href={updateResult.apkDownloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-[#111111] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#2A2A2A]"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Download</span>
+                </a>
+              </div>
+            )}
+
+            {updateResult?.status === 'not_published' && (
+              <p className="anim-pop-in mt-2.5 text-xs leading-relaxed text-[#707070]">
+                No public release is published yet. Once you sync this update to GitHub, the newest build will publish automatically.
+              </p>
+            )}
+
+            {updateResult?.status === 'unavailable' && (
+              <div className="anim-pop-in mt-2.5 flex items-center justify-between gap-2 text-xs text-[#707070]">
+                <span>
+                  {updateResult.reason === 'network'
+                    ? 'Could not check right now (check your connection).'
+                    : 'Repo may be private or busy. Open Releases to check manually.'}
+                </span>
+                <a
+                  href={updateResult.releaseUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 font-medium text-[#111111] underline underline-offset-2"
+                >
+                  <span>Open</span>
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
               </div>
             )}
           </div>
