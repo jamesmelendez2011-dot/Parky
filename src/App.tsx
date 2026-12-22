@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AndroidSetupModal } from './components/AndroidSetupModal';
 import { CompletionSummaryData, CompletionView } from './components/CompletionView';
 import { CreateTaskModal } from './components/CreateTaskModal';
 import { FocusModeView } from './components/FocusModeView';
@@ -33,7 +32,7 @@ import {
   getRemainingSeconds,
   getTotalAllowedSeconds,
 } from './core/time';
-import { AndroidSetupChecklist, AppState, StartCountdownSeconds, Task } from './core/types';
+import { AppState, StartCountdownSeconds, Task } from './core/types';
 import { useAnimatedPresence } from './hooks/useAnimatedPresence';
 import { unlockCompletionAudio } from './services/alerts';
 import {
@@ -146,7 +145,6 @@ export default function App() {
     useState<CompletionSummaryData | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isAndroidSetupOpen, setIsAndroidSetupOpen] = useState(false);
   const [pendingStartTaskId, setPendingStartTaskId] = useState<string | null>(null);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [inspectingTaskId, setInspectingTaskId] = useState<string | null>(null);
@@ -357,10 +355,6 @@ export default function App() {
       next = updateAndroidChecklist(next, { notificationsAllowed: true });
     }
     commitState(next);
-  };
-
-  const handleUpdateAndroidChecklist = (patch: Partial<AndroidSetupChecklist>) => {
-    commitState(updateAndroidChecklist(stateRef.current, patch));
   };
 
   const handleChangeNotificationSettings = (
@@ -752,7 +746,6 @@ export default function App() {
         liveTimerNotification={state.settings.liveTimerNotification}
         soundAndVibration={state.settings.soundAndVibration}
         notificationStatus={notificationStatus}
-        androidChecklist={state.settings.androidChecklist}
         onChangeStartCountdown={handleChangeStartCountdown}
         onChangeDailyGoal={handleChangeDailyGoal}
         onChangeNotificationSettings={handleChangeNotificationSettings}
@@ -762,29 +755,7 @@ export default function App() {
         onTestAlert={() => {
           void handleTestAlert();
         }}
-        onOpenAndroidSetup={() => {
-          setIsSettingsOpen(false);
-          setIsAndroidSetupOpen(true);
-        }}
         onClose={() => setIsSettingsOpen(false)}
-      />
-
-      {/* Guided 4-Step Android APK & Notifications Setup Wizard */}
-      <AndroidSetupModal
-        isOpen={isAndroidSetupOpen}
-        liveTimerNotification={state.settings.liveTimerNotification}
-        soundAndVibration={state.settings.soundAndVibration}
-        notificationStatus={notificationStatus}
-        checklist={state.settings.androidChecklist}
-        onChangeNotificationSettings={handleChangeNotificationSettings}
-        onUpdateChecklist={handleUpdateAndroidChecklist}
-        onRequestNotifications={() => {
-          void handleRequestNotifications();
-        }}
-        onTestAlert={() => {
-          void handleTestAlert();
-        }}
-        onClose={() => setIsAndroidSetupOpen(false)}
       />
 
       {/* Task Details Modal */}

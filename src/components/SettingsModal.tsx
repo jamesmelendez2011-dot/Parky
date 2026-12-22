@@ -2,18 +2,15 @@ import { useEffect, useState } from 'react';
 import {
   Bell,
   Check,
-  ChevronRight,
   Copy,
   Download,
   ExternalLink,
   RefreshCw,
-  Smartphone,
   Volume2,
   X,
 } from 'lucide-react';
-import { countAndroidChecklistDone } from '../core/engine';
 import { formatDuration } from '../core/time';
-import { AndroidSetupChecklist, StartCountdownSeconds } from '../core/types';
+import { StartCountdownSeconds } from '../core/types';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import {
   APP_VERSION,
@@ -32,7 +29,6 @@ interface SettingsModalProps {
   liveTimerNotification: boolean;
   soundAndVibration: boolean;
   notificationStatus: NotificationSupportStatus;
-  androidChecklist: AndroidSetupChecklist;
   onChangeStartCountdown: (seconds: StartCountdownSeconds) => void;
   onChangeDailyGoal: (seconds: number) => void;
   onChangeNotificationSettings: (patch: {
@@ -41,7 +37,6 @@ interface SettingsModalProps {
   }) => void;
   onRequestNotifications: () => void;
   onTestAlert: () => void;
-  onOpenAndroidSetup: () => void;
   onClose: () => void;
 }
 
@@ -55,13 +50,11 @@ export function SettingsModal({
   liveTimerNotification,
   soundAndVibration,
   notificationStatus,
-  androidChecklist,
   onChangeStartCountdown,
   onChangeDailyGoal,
   onChangeNotificationSettings,
   onRequestNotifications,
   onTestAlert,
-  onOpenAndroidSetup,
   onClose,
 }: SettingsModalProps) {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
@@ -69,8 +62,6 @@ export function SettingsModal({
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
   const [copiedDownloadLink, setCopiedDownloadLink] = useState(false);
-  const setupProgress = countAndroidChecklistDone(androidChecklist);
-  const setupComplete = setupProgress.done === setupProgress.total;
 
   const handleCheckUpdate = async () => {
     setIsCheckingUpdate(true);
@@ -227,7 +218,7 @@ export function SettingsModal({
           </div>
 
           {/* Notifications & Alerts */}
-          <div className={isInstalled ? '' : 'border-b border-[#E5E5E5] pb-5'}>
+          <div className="border-b border-[#E5E5E5] pb-5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-medium text-[#111111]">
                 Timer notifications
@@ -347,76 +338,43 @@ export function SettingsModal({
             </div>
           </div>
 
-          {/* Standalone Android App (APK) Guided Setup */}
-          <div>
-            <button
-              type="button"
-              onClick={onOpenAndroidSetup}
-              data-testid="open-android-setup-btn"
-              className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-xl border border-[#111111]/15 bg-[#FAFAFA] px-4 py-3 text-left transition-colors hover:border-[#111111] hover:bg-white"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#111111] text-white"
+          {/* Quick Home Screen Shortcut (browser only) */}
+          {!isInstalled && (isInstallable || isIOS) && (
+            <div className="border-b border-[#E5E5E5] pb-5">
+              {isInstallable ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void install();
+                  }}
+                  className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg border border-[#E5E5E5] bg-white px-4 py-2 text-xs font-medium text-[#111111] transition-colors hover:border-[#111111]"
                 >
-                  <Smartphone className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#111111]">
-                    Get Android app (APK) &amp; setup guide
-                  </p>
-                  <p
-                    className={`mt-0.5 text-[11px] tabular-nums ${
-                      setupComplete ? 'font-medium text-emerald-700' : 'text-[#707070]'
-                    }`}
-                  >
-                    {setupComplete
-                      ? 'All 4 setup steps complete'
-                      : `Step-by-step guide · ${setupProgress.done} of ${setupProgress.total} done`}
-                  </p>
-                </div>
-              </div>
-              <ChevronRight className="h-4 w-4 shrink-0 text-[#707070]" aria-hidden="true" />
-            </button>
-
-            {!isInstalled && (
-              <div className="mt-3">
-                {isInstallable ? (
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Quick home screen shortcut</span>
+                </button>
+              ) : isIOS ? (
+                <div>
                   <button
                     type="button"
-                    onClick={() => {
-                      void install();
-                    }}
+                    onClick={() => setShowIOSGuide((prev) => !prev)}
                     className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg border border-[#E5E5E5] bg-white px-4 py-2 text-xs font-medium text-[#111111] transition-colors hover:border-[#111111]"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Quick home screen shortcut</span>
+                    <span>{showIOSGuide ? 'Hide steps' : 'How to install on iPhone / iPad'}</span>
                   </button>
-                ) : isIOS ? (
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => setShowIOSGuide((prev) => !prev)}
-                      className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg border border-[#E5E5E5] bg-white px-4 py-2 text-xs font-medium text-[#111111] transition-colors hover:border-[#111111]"
-                    >
-                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{showIOSGuide ? 'Hide steps' : 'How to install on iPhone / iPad'}</span>
-                    </button>
-                    {showIOSGuide && (
-                      <p className="anim-pop-in mt-2 rounded-lg bg-[#F5F5F5] px-3 py-2 text-[11px] leading-relaxed text-[#525252]">
-                        Tap the <strong>Share</strong> button in Safari, then choose{' '}
-                        <strong>Add to Home Screen</strong>.
-                      </p>
-                    )}
-                  </div>
-                ) : null}
-              </div>
-            )}
-          </div>
+                  {showIOSGuide && (
+                    <p className="anim-pop-in mt-2 rounded-lg bg-[#F5F5F5] px-3 py-2 text-[11px] leading-relaxed text-[#525252]">
+                      Tap the <strong>Share</strong> button in Safari, then choose{' '}
+                      <strong>Add to Home Screen</strong>.
+                    </p>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          )}
 
           {/* App Updates & Shareable Download Link */}
-          <div className="border-t border-[#E5E5E5] pt-5">
+          <div>
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="text-sm font-medium text-[#111111]">
                 App updates
