@@ -17,6 +17,8 @@ export interface SessionExtension {
   addedAt: string;
 }
 
+export type TaskMode = 'timer' | 'scheduled';
+
 export interface Task {
   id: string;
   title: string;
@@ -30,6 +32,9 @@ export interface Task {
   carriedOverFrom?: string; // Previous local YYYY-MM-DD if rolled over
   repeatDaily?: boolean; // Automatically appears every day when enabled
   recurrenceGroupId?: string; // Links daily instances of the same repeating task
+  mode?: TaskMode; // undefined treated as 'timer' for backwards compatibility
+  scheduledStartTime?: string; // Local 24h "HH:MM", e.g. "09:00"
+  scheduledEndTime?: string; // Local 24h "HH:MM", e.g. "17:00"
   updatedAt: string;
 }
 
@@ -85,11 +90,14 @@ export interface AndroidSetupChecklist {
   homeScreenPlaced: boolean;
 }
 
+export type AppTheme = 'white' | 'gray' | 'black';
+
 export interface UserSettings {
   startCountdownSeconds: StartCountdownSeconds;
   dailyGoalSeconds: number;
   liveTimerNotification: boolean;
   soundAndVibration: boolean;
+  theme?: AppTheme;
   androidChecklist: AndroidSetupChecklist;
 }
 

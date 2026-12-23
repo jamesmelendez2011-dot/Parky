@@ -40,7 +40,19 @@ const EXPIRED_TAG = 'parky-timer-expired';
 let swRegistrationPromise: Promise<ServiceWorkerRegistration | null> | null = null;
 let lastLiveSignature = '';
 let lastLiveSentAtMs = 0;
+let lastNativeLiveKey = '';
 let lastScheduledAlarmKey = '';
+
+function formatEndClock(expiresAtMs: number): string {
+  try {
+    return new Date(expiresAtMs).toLocaleTimeString([], {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  } catch {
+    return '';
+  }
+}
 
 export function isRunningAsStandaloneAndroidApk(): boolean {
   return isNativeAndroidApp();
@@ -168,17 +180,44 @@ export function updateLiveTimerNotification(
   lastLiveSignature = signature;
   lastLiveSentAtMs = now;
 
+  // Native Android APK: Capacitor's schedule() dismisses & re-posts the notification every call.
+  // Never re-post every second! Post ONCE on start, pause, resume, +5m, or task switch,
+  // using the silent IMPORTANCE_LOW channel and showing the finish wall-clock time.
   if (isNativeAndroidApp()) {
-    void showNativeLiveTimer({
-      title,
-      body: payload.metaText ? `${payload.taskTitle} · ${payload.metaText}` : payload.taskTitle,
-      taskId: payload.taskId,
-      sessionId: payload.sessionId,
-      status: payload.status,
-    });
+    const expiresSecond =
+      payload.status === 'running' && payload.expiresAtMs
+        ? Math.round(payload.expiresAtMs / 1000)
+        : 0;
+    const nativeKey = `${payload.sessionId}|${payload.status}|${payload.taskTitle}|${expiresSecond}`;
+
+    if (options?.force || nativeKey !== lastNativeLiveKey) {
+      lastNativeLiveKey = nativeKey;
+      const endTimeText =
+        payload.status === 'running' && payload.expiresAtMs
+          ? formatEndClock(payload.expiresAtMs)
+          : '';
+      const nativeTitle =
+        payload.status === 'paused'
+          ? `Paused · ${payload.remainingText} left`
+          : endTimeText
+          ? `Focus · ends ${endTimeText}`
+          : 'Focus session running';
+      const nativeBody =
+        payload.status === 'paused'
+          ? `${payload.taskTitle} · Tap Resume to continue`
+          : `${payload.taskTitle} · Use Pause, +5m, or Finish below`;
+
+      void showNativeLiveTimer({
+        title: nativeTitle,
+        body: nativeBody,
+        taskId: payload.taskId,
+        sessionId: payload.sessionId,
+        status: payload.status,
+      });
+    }
 
     if (payload.status === 'running' && payload.expiresAtMs) {
-      const alarmKey = `${payload.sessionId}|${Math.round(payload.expiresAtMs / 1000)}`;
+      const alarmKey = `${payload.sessionId}|${expiresSecond}`;
       if (alarmKey !== lastScheduledAlarmKey) {
         lastScheduledAlarmKey = alarmKey;
         void scheduleNativeFinishAlarm({
@@ -230,6 +269,7 @@ export function updateLiveTimerNotification(
 export function clearLiveTimerNotification(): void {
   lastLiveSignature = '';
   lastLiveSentAtMs = 0;
+  lastNativeLiveKey = '';
   lastScheduledAlarmKey = '';
 
   if (isNativeAndroidApp()) {
@@ -283,13 +323,11 @@ export function sendExpirationNotification(
   const withFeedback = options?.soundAndVibration !== false;
   if (withFeedback) {
     triggerCompletionFeedback();
-    if (isNativeAndroidApp()) {
-      void triggerNativeHapticFeedback();
-    }
   }
 
   lastLiveSignature = '';
   lastLiveSentAtMs = 0;
+  lastNativeLiveKey = '';
   lastScheduledAlarmKey = '';
 
   if (isNativeAndroidApp()) {
@@ -359,11 +397,12 @@ export function sendTestNotification(soundAndVibration: boolean): void {
 
   if (isNativeAndroidApp()) {
     void showNativeLiveTimer({
-      title: '24:59 remaining',
-      body: 'Parky live timer preview · Tap Pause, +5m, or Finish anytime',
+      title: 'Focus · ends soon (preview)',
+      body: 'Quiet live bar — no sound or buzzing while you focus',
       taskId: '',
       sessionId: 'preview',
       status: 'running',
+      ongoing: false,
     });
     return;
   }

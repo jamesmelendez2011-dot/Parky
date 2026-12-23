@@ -9,9 +9,17 @@ import {
   getTotalAllowedSeconds,
 } from './time';
 import {
+  getScheduledDurationSeconds,
+  getScheduledSecondsForDate,
+  getScheduledTaskProgress,
+  isScheduledTask,
+  isValidWallClockTime,
+} from './schedule';
+import {
   ActionResult,
   AndroidSetupChecklist,
   AppState,
+  AppTheme,
   DailyGoalProgress,
   DailyHistoryRecord,
   DailyHistoryTaskSnapshot,
@@ -21,6 +29,7 @@ import {
   SessionEvent,
   StartCountdownSeconds,
   Task,
+  TaskMode,
 } from './types';
 
 export const DEFAULT_ANDROID_CHECKLIST: AndroidSetupChecklist = {
@@ -55,6 +64,7 @@ export function createInitialState(nowMs: number = Date.now()): AppState {
       dailyGoalSeconds: DEFAULT_DAILY_GOAL_SECONDS,
       liveTimerNotification: true,
       soundAndVibration: true,
+      theme: 'white',
       androidChecklist: { ...DEFAULT_ANDROID_CHECKLIST },
     },
     dailyHistory: {},
@@ -81,10 +91,9 @@ function buildDailyHistoryRecord(
     const daySessions = state.sessions.filter(
       (s) => s.taskId === task.id && getLocalDateKey(s.startedAt) === dateKey
     );
-    const activeSeconds = daySessions.reduce(
-      (sum, s) => sum + getActiveSeconds(s, nowMs),
-      0
-    );
+    const activeSeconds =
+      daySessions.reduce((sum, s) => sum + getActiveSeconds(s, nowMs), 0) +
+      getScheduledSecondsForDate(task, dateKey, nowMs);
     const extensionSeconds = daySessions.reduce(
       (sum, s) => sum + getExtensionSeconds(s),
       0
@@ -273,6 +282,18 @@ export function updateNotificationSettings(
       ...(typeof patch.soundAndVibration === 'boolean'
         ? { soundAndVibration: patch.soundAndVibration }
         : {}),
+    },
+  };
+}
+
+export function updateTheme(state: AppState, theme: AppTheme): AppState {
+  const safeTheme: AppTheme =
+    theme === 'gray' || theme === 'black' ? theme : 'white';
+  return {
+    ...state,
+    settings: {
+      ...state.settings,
+      theme: safeTheme,
     },
   };
 }
@@ -466,6 +487,79 @@ export function reconcileSessions(
   };
 }
 
+export function reconcileScheduledTasks(
+  state: AppState,
+  nowMs: number = Date.now()
+): { state: AppState; changed: boolean } {
+  const nowIso = new Date(nowMs).toISOString();
+  const todayKey = getLocalDateKey(new Date(nowMs));
+  const affectedDates = new Set<string>();
+  let changed = false;
+
+  const updatedTasks = state.tasks.map((task) => {
+    if (!isScheduledTask(task) || task.status === 'completed') {
+      return task;
+    }
+    const progress = getScheduledTaskProgress(task, nowMs, task.scheduledDate);
+    if (!progress) return task;
+
+    if (progress.phase === 'ended') {
+      changed = true;
+      affectedDates.add(task.scheduledDate);
+      return {
+        ...task,
+        status: 'completed' as const,
+        completedAt: new Date(progress.endMs).toISOString(),
+        updatedAt: nowIso,
+      };
+    }
+
+    if (progress.phase === 'active' && task.status === 'todo') {
+      changed = true;
+      affectedDates.add(task.scheduledDate);
+      return {
+        ...task,
+        status: 'in_progress' as const,
+        updatedAt: nowIso,
+      };
+    }
+
+    if (progress.phase === 'upcoming' && task.status === 'in_progress') {
+      changed = true;
+      affectedDates.add(task.scheduledDate);
+      return {
+        ...task,
+        status: 'todo' as const,
+        updatedAt: nowIso,
+      };
+    }
+
+    return task;
+  });
+
+  if (!changed) {
+    return { state, changed: false };
+  }
+
+  let nextState: AppState = {
+    ...state,
+    tasks: updatedTasks,
+  };
+
+  for (const dateKey of affectedDates) {
+    nextState = withDaySnapshot(
+      nextState,
+      dateKey,
+      nowMs,
+      dateKey === todayKey
+        ? { overrideGoalSeconds: nextState.settings.dailyGoalSeconds }
+        : undefined
+    );
+  }
+
+  return { state: nextState, changed: true };
+}
+
 export function createTask(
   state: AppState,
   input: {
@@ -473,6 +567,9 @@ export function createTask(
     description?: string;
     allocatedSeconds: number;
     repeatDaily?: boolean;
+    mode?: TaskMode;
+    scheduledStartTime?: string;
+    scheduledEndTime?: string;
   },
   nowMs: number = Date.now()
 ): ActionResult<Task> {
@@ -483,12 +580,38 @@ export function createTask(
   if (title.length > 160) {
     return { ok: false, state, error: 'Task title must be 160 characters or fewer.' };
   }
-  const allocatedSeconds = Math.floor(input.allocatedSeconds);
-  if (!Number.isFinite(allocatedSeconds) || allocatedSeconds <= 0) {
-    return { ok: false, state, error: 'Please select a positive time limit.' };
-  }
-  if (allocatedSeconds > 8 * 3600) {
-    return { ok: false, state, error: 'Time limit cannot exceed 8 hours per task.' };
+
+  const mode: TaskMode = input.mode === 'scheduled' ? 'scheduled' : 'timer';
+  let allocatedSeconds = Math.floor(input.allocatedSeconds);
+  let scheduledStartTime: string | undefined;
+  let scheduledEndTime: string | undefined;
+
+  if (mode === 'scheduled') {
+    if (
+      !isValidWallClockTime(input.scheduledStartTime) ||
+      !isValidWallClockTime(input.scheduledEndTime)
+    ) {
+      return { ok: false, state, error: 'Please select both start and end times.' };
+    }
+    const startTrimmed = input.scheduledStartTime.trim();
+    const endTrimmed = input.scheduledEndTime.trim();
+    const duration = getScheduledDurationSeconds(startTrimmed, endTrimmed);
+    if (duration <= 0) {
+      return { ok: false, state, error: 'End time must be after start time.' };
+    }
+    if (duration > 24 * 3600) {
+      return { ok: false, state, error: 'Scheduled duration cannot exceed 24 hours.' };
+    }
+    allocatedSeconds = duration;
+    scheduledStartTime = startTrimmed;
+    scheduledEndTime = endTrimmed;
+  } else {
+    if (!Number.isFinite(allocatedSeconds) || allocatedSeconds <= 0) {
+      return { ok: false, state, error: 'Please select a positive time limit.' };
+    }
+    if (allocatedSeconds > 8 * 3600) {
+      return { ok: false, state, error: 'Time limit cannot exceed 8 hours per task.' };
+    }
   }
 
   const description = input.description?.trim() || undefined;
@@ -507,10 +630,13 @@ export function createTask(
     plannedDates: [todayKey],
     repeatDaily: repeatDaily || undefined,
     recurrenceGroupId: repeatDaily ? createId('rec') : undefined,
+    mode: mode === 'scheduled' ? 'scheduled' : undefined,
+    scheduledStartTime,
+    scheduledEndTime,
     updatedAt: nowIso,
   };
 
-  const nextState = withDaySnapshot(
+  let nextState = withDaySnapshot(
     {
       ...state,
       tasks: [task, ...state.tasks],
@@ -520,10 +646,16 @@ export function createTask(
     { overrideGoalSeconds: state.settings.dailyGoalSeconds }
   );
 
+  if (mode === 'scheduled') {
+    nextState = reconcileScheduledTasks(nextState, nowMs).state;
+  }
+
+  const finalTask = nextState.tasks.find((t) => t.id === task.id) ?? task;
+
   return {
     ok: true,
     state: nextState,
-    data: task,
+    data: finalTask,
   };
 }
 
@@ -535,6 +667,9 @@ export function updateTask(
     description?: string;
     allocatedSeconds: number;
     repeatDaily?: boolean;
+    mode?: TaskMode;
+    scheduledStartTime?: string;
+    scheduledEndTime?: string;
   },
   nowMs: number = Date.now()
 ): ActionResult<Task> {
@@ -549,12 +684,48 @@ export function updateTask(
   if (title.length > 160) {
     return { ok: false, state, error: 'Task title must be 160 characters or fewer.' };
   }
-  const allocatedSeconds = Math.floor(updates.allocatedSeconds);
-  if (!Number.isFinite(allocatedSeconds) || allocatedSeconds <= 0) {
-    return { ok: false, state, error: 'Please select a positive time limit.' };
-  }
-  if (allocatedSeconds > 8 * 3600) {
-    return { ok: false, state, error: 'Time limit cannot exceed 8 hours per task.' };
+
+  const nextMode: TaskMode =
+    updates.mode !== undefined
+      ? updates.mode === 'scheduled'
+        ? 'scheduled'
+        : 'timer'
+      : isScheduledTask(existing)
+      ? 'scheduled'
+      : 'timer';
+
+  let allocatedSeconds = Math.floor(updates.allocatedSeconds);
+  let scheduledStartTime: string | undefined;
+  let scheduledEndTime: string | undefined;
+
+  if (nextMode === 'scheduled') {
+    const startCandidate = updates.scheduledStartTime ?? existing.scheduledStartTime;
+    const endCandidate = updates.scheduledEndTime ?? existing.scheduledEndTime;
+    if (
+      !isValidWallClockTime(startCandidate) ||
+      !isValidWallClockTime(endCandidate)
+    ) {
+      return { ok: false, state, error: 'Please select both start and end times.' };
+    }
+    const startTrimmed = startCandidate.trim();
+    const endTrimmed = endCandidate.trim();
+    const duration = getScheduledDurationSeconds(startTrimmed, endTrimmed);
+    if (duration <= 0) {
+      return { ok: false, state, error: 'End time must be after start time.' };
+    }
+    if (duration > 24 * 3600) {
+      return { ok: false, state, error: 'Scheduled duration cannot exceed 24 hours.' };
+    }
+    allocatedSeconds = duration;
+    scheduledStartTime = startTrimmed;
+    scheduledEndTime = endTrimmed;
+  } else {
+    if (!Number.isFinite(allocatedSeconds) || allocatedSeconds <= 0) {
+      return { ok: false, state, error: 'Please select a positive time limit.' };
+    }
+    if (allocatedSeconds > 8 * 3600) {
+      return { ok: false, state, error: 'Time limit cannot exceed 8 hours per task.' };
+    }
   }
 
   const nowIso = new Date(nowMs).toISOString();
@@ -564,19 +735,32 @@ export function updateTask(
     ? existing.recurrenceGroupId ?? createId('rec')
     : existing.recurrenceGroupId;
 
+  const hasOpenSession = Boolean(getOpenSessionForTask(state, taskId));
+  const nextStatus =
+    nextMode === 'timer' &&
+    isScheduledTask(existing) &&
+    existing.status === 'in_progress' &&
+    !hasOpenSession
+      ? ('todo' as const)
+      : existing.status;
+
   const updated: Task = {
     ...existing,
     title,
     description: updates.description?.trim() || undefined,
     allocatedSeconds,
+    status: nextStatus,
     repeatDaily: nextRepeatDaily,
     recurrenceGroupId: nextRecurrenceGroupId,
+    mode: nextMode === 'scheduled' ? 'scheduled' : undefined,
+    scheduledStartTime,
+    scheduledEndTime,
     updatedAt: nowIso,
   };
 
   // Note: Per PRD 04 §5, editing allocatedSeconds does NOT mutate active/existing session allocations.
   const todayKey = getLocalDateKey(new Date(nowMs));
-  const nextState = withDaySnapshot(
+  let nextState = withDaySnapshot(
     {
       ...state,
       tasks: state.tasks.map((t) => {
@@ -597,10 +781,17 @@ export function updateTask(
     nowMs,
     { overrideGoalSeconds: state.settings.dailyGoalSeconds }
   );
+
+  if (nextMode === 'scheduled') {
+    nextState = reconcileScheduledTasks(nextState, nowMs).state;
+  }
+
+  const finalTask = nextState.tasks.find((t) => t.id === taskId) ?? updated;
+
   return {
     ok: true,
     state: nextState,
-    data: updated,
+    data: finalTask,
   };
 }
 
@@ -729,6 +920,13 @@ export function startOrResumeTask(
   }
   if (task.status === 'completed') {
     return { ok: false, state: reconciled, error: 'Completed tasks cannot be started.' };
+  }
+  if (isScheduledTask(task)) {
+    return {
+      ok: false,
+      state: reconciled,
+      error: 'Scheduled tasks count automatically during their set hours.',
+    };
   }
 
   const todayKey = getLocalDateKey(new Date(nowMs));
@@ -1027,6 +1225,10 @@ export function completeTask(
     { overrideGoalSeconds: reconciled.settings.dailyGoalSeconds }
   );
 
+  const scheduledActiveSeconds = isScheduledTask(updatedTask)
+    ? getScheduledTaskProgress(updatedTask, nowMs, updatedTask.scheduledDate)?.elapsedSeconds ?? 0
+    : 0;
+
   return {
     ok: true,
     state: finalState,
@@ -1035,7 +1237,9 @@ export function completeTask(
       session: completedSession,
       originalAllocatedSeconds: completedSession?.originalAllocatedSeconds ?? task.allocatedSeconds,
       extensionSeconds: completedSession ? getExtensionSeconds(completedSession) : 0,
-      activeSeconds: completedSession ? completedSession.accumulatedActiveSeconds : 0,
+      activeSeconds: completedSession
+        ? completedSession.accumulatedActiveSeconds
+        : scheduledActiveSeconds,
     },
   };
 }
@@ -1100,14 +1304,16 @@ export function rolloverTasks(
   const todayKey = getLocalDateKey(new Date(nowMs));
   const nowIso = new Date(nowMs).toISOString();
 
+  // Step 0: Reconcile any scheduled tasks whose set hours have passed or started
+  // BEFORE identifying overdue unfinished tasks or freezing prior-day snapshots.
+  let nextState = reconcileScheduledTasks(state, nowMs).state;
+
   // Identify tasks scheduled strictly before todayKey that are not completed
   const overdueTaskIds = new Set(
-    state.tasks
+    nextState.tasks
       .filter((t) => t.status !== 'completed' && t.scheduledDate < todayKey)
       .map((t) => t.id)
   );
-
-  let nextState = state;
 
   // Step 1: For any running session belonging to an overdue task (from a previous day),
   // reconcile up to end of its scheduled day first, then pause if still running.
@@ -1233,6 +1439,9 @@ export function rolloverTasks(
       plannedDates: [todayKey],
       repeatDaily: true,
       recurrenceGroupId: groupId,
+      mode: isScheduledTask(latest) ? 'scheduled' : undefined,
+      scheduledStartTime: isScheduledTask(latest) ? latest.scheduledStartTime : undefined,
+      scheduledEndTime: isScheduledTask(latest) ? latest.scheduledEndTime : undefined,
       updatedAt: nowIso,
     });
   }
@@ -1245,7 +1454,8 @@ export function rolloverTasks(
     rolledOverCount === 0 &&
     newDailyTasks.length === 0 &&
     !historyUpdated &&
-    nextState.lastOpenedDate === todayKey
+    nextState.lastOpenedDate === todayKey &&
+    nextState === state
   ) {
     return { state: nextState, rolledOverCount: 0, dailyCreatedCount: 0 };
   }
@@ -1255,6 +1465,9 @@ export function rolloverTasks(
     tasks: updatedTasks,
     lastOpenedDate: todayKey,
   };
+  if (newDailyTasks.length > 0) {
+    finalState = reconcileScheduledTasks(finalState, nowMs).state;
+  }
   if (rolledOverCount > 0 || newDailyTasks.length > 0) {
     finalState = withDaySnapshot(finalState, todayKey, nowMs, {
       overrideGoalSeconds: finalState.settings.dailyGoalSeconds,
@@ -1290,12 +1503,19 @@ export function computeDailyStatistics(
     return t.scheduledDate === dateKey;
   });
 
-  const activeFocusSeconds = state.sessions.reduce((sum, session) => {
+  const sessionFocusSeconds = state.sessions.reduce((sum, session) => {
     if (getLocalDateKey(session.startedAt) !== dateKey) {
       return sum;
     }
     return sum + getActiveSeconds(session, nowMs);
   }, 0);
+
+  const scheduledFocusSeconds = state.tasks.reduce(
+    (sum, task) => sum + getScheduledSecondsForDate(task, dateKey, nowMs),
+    0
+  );
+
+  const activeFocusSeconds = sessionFocusSeconds + scheduledFocusSeconds;
 
   const plannedTasksCount = plannedTasks.length;
   const completedTasksCount = completedTasks.length;
@@ -1324,12 +1544,16 @@ export function getTaskFocusSummary(
   totalExtensionSeconds: number;
   sessionCount: number;
 } {
+  const task = state.tasks.find((t) => t.id === taskId);
   const taskSessions = state.sessions.filter((s) => s.taskId === taskId);
+  const scheduledSeconds =
+    task && isScheduledTask(task)
+      ? getScheduledTaskProgress(task, nowMs, task.scheduledDate)?.elapsedSeconds ?? 0
+      : 0;
   return {
-    totalActiveSeconds: taskSessions.reduce(
-      (sum, s) => sum + getActiveSeconds(s, nowMs),
-      0
-    ),
+    totalActiveSeconds:
+      taskSessions.reduce((sum, s) => sum + getActiveSeconds(s, nowMs), 0) +
+      scheduledSeconds,
     totalExtensionSeconds: taskSessions.reduce(
       (sum, s) => sum + getExtensionSeconds(s),
       0

@@ -5,7 +5,7 @@ import {
   MAX_DAILY_GOAL_SECONDS,
   MIN_DAILY_GOAL_SECONDS,
 } from '../core/engine';
-import { AppState } from '../core/types';
+import { AppState, AppTheme } from '../core/types';
 
 export const STORAGE_KEY = 'parky.appState.v1';
 
@@ -44,6 +44,9 @@ export function loadAppState(): { state: AppState; error?: string } {
       !Array.isArray(parsed.dailyHistory)
         ? parsed.dailyHistory
         : {};
+    const rawTheme = parsed.settings?.theme;
+    const theme: AppTheme =
+      rawTheme === 'gray' || rawTheme === 'black' ? rawTheme : 'white';
     return {
       state: {
         version: 1,
@@ -67,6 +70,7 @@ export function loadAppState(): { state: AppState; error?: string } {
             typeof parsed.settings?.soundAndVibration === 'boolean'
               ? parsed.settings.soundAndVibration
               : true,
+          theme,
           androidChecklist: parsed.settings?.androidChecklist
             ? {
                 notificationsAllowed: Boolean(

@@ -5,7 +5,8 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 export const NATIVE_LIVE_ID = 1001;
 export const NATIVE_EXPIRED_ID = 1002;
 
-const LIVE_CHANNEL_ID = 'parky-live-timer';
+const LEGACY_LIVE_CHANNEL_ID = 'parky-live-timer';
+const LIVE_CHANNEL_ID = 'parky-live-timer-silent';
 const EXPIRED_CHANNEL_ID = 'parky-timer-finished';
 
 const ACTION_TYPE_RUNNING = 'parky-running';
@@ -38,13 +39,21 @@ export async function ensureNativeNotificationSetup(): Promise<void> {
 
   initPromise = (async () => {
     try {
+      // Remove the old importance-3 channel so phones upgrading in place stop buzzing/popping
+      try {
+        await LocalNotifications.deleteChannel({ id: LEGACY_LIVE_CHANNEL_ID });
+      } catch {
+        // Channel may not exist on fresh installs
+      }
+
       await LocalNotifications.createChannel({
         id: LIVE_CHANNEL_ID,
-        name: 'Live focus timer',
-        description: 'Shows your active focus countdown and quick Pause / +5m / Finish controls.',
-        importance: 3,
+        name: 'Live focus timer (silent)',
+        description: 'Quietly shows your active focus session and Pause / +5m / Finish controls with no sound or vibration.',
+        importance: 2, // IMPORTANCE_LOW: guaranteed silent, no vibration, no heads-up popup
         visibility: 1,
         vibration: false,
+        lights: false,
       });
 
       await LocalNotifications.createChannel({
@@ -135,6 +144,7 @@ export async function showNativeLiveTimer(params: {
   taskId: string;
   sessionId: string;
   status: 'running' | 'paused';
+  ongoing?: boolean;
 }): Promise<void> {
   if (!isNativeAndroidApp()) return;
   await ensureNativeNotificationSetup();
@@ -146,8 +156,10 @@ export async function showNativeLiveTimer(params: {
           title: params.title,
           body: params.body,
           channelId: LIVE_CHANNEL_ID,
-          ongoing: params.status === 'running',
+          ongoing: params.ongoing ?? params.status === 'running',
           autoCancel: false,
+          foreground: false,
+          isExactNotification: false,
           smallIcon: 'ic_stat_parky',
           iconColor: '#111111',
           actionTypeId:
@@ -241,6 +253,7 @@ export async function showNativeExpiredAlertNow(params: {
           title: 'Time is up — Parky',
           body: `Allocated time ended for "${params.taskTitle}". Finish or add more time.`,
           channelId: EXPIRED_CHANNEL_ID,
+          isExactNotification: false,
           smallIcon: 'ic_stat_parky',
           iconColor: '#111111',
           actionTypeId: ACTION_TYPE_EXPIRED,

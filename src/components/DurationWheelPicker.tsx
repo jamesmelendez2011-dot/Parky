@@ -10,7 +10,7 @@ interface WheelColumnProps {
   max: number;
   value: number;
   visibleRows: 3 | 5;
-  theme: 'light' | 'dark';
+  theme: 'light' | 'dark' | 'surface';
   onChange: (nextValue: number) => void;
 }
 
@@ -112,6 +112,21 @@ function WheelColumn({
   };
 
   const isDark = theme === 'dark';
+  const isSurface = theme === 'surface';
+
+  const topFadeStyle = isSurface
+    ? {
+        height: `${padRows * ITEM_HEIGHT}px`,
+        background: 'linear-gradient(to bottom, var(--wheel-fade), transparent)',
+      }
+    : { height: `${padRows * ITEM_HEIGHT}px` };
+
+  const bottomFadeStyle = isSurface
+    ? {
+        height: `${padRows * ITEM_HEIGHT}px`,
+        background: 'linear-gradient(to top, var(--wheel-fade), transparent)',
+      }
+    : { height: `${padRows * ITEM_HEIGHT}px` };
 
   return (
     <div className="flex flex-1 flex-col items-center">
@@ -123,20 +138,24 @@ function WheelColumn({
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-x-0 top-0 z-10 ${
-            isDark
+            isSurface
+              ? ''
+              : isDark
               ? 'bg-gradient-to-b from-[#1C1C1C] via-[#1C1C1C]/80 to-transparent'
               : 'bg-gradient-to-b from-[#FAFAFA] via-[#FAFAFA]/80 to-transparent'
           }`}
-          style={{ height: `${padRows * ITEM_HEIGHT}px` }}
+          style={topFadeStyle}
         />
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 ${
-            isDark
+            isSurface
+              ? ''
+              : isDark
               ? 'bg-gradient-to-t from-[#1C1C1C] via-[#1C1C1C]/80 to-transparent'
               : 'bg-gradient-to-t from-[#FAFAFA] via-[#FAFAFA]/80 to-transparent'
           }`}
-          style={{ height: `${padRows * ITEM_HEIGHT}px` }}
+          style={bottomFadeStyle}
         />
 
         {/* Scrollable wheel drum */}
@@ -164,9 +183,13 @@ function WheelColumn({
                 style={{ height: `${ITEM_HEIGHT}px` }}
                 className={`flex w-full snap-center items-center justify-center font-mono tabular-nums transition-all ${
                   isSelected
-                    ? isDark
+                    ? isSurface
+                      ? 'text-lg font-semibold text-[var(--text-primary)] sm:text-xl'
+                      : isDark
                       ? 'text-lg font-semibold text-white sm:text-xl'
                       : 'text-lg font-semibold text-[#111111] sm:text-xl'
+                    : isSurface
+                    ? 'text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                     : isDark
                     ? 'text-sm text-[#707070] hover:text-[#A3A3A3]'
                     : 'text-sm text-[#707070] hover:text-[#111111]'
@@ -176,7 +199,11 @@ function WheelColumn({
                 {isSelected && (
                   <span
                     className={`ml-1 text-xs font-sans font-medium ${
-                      isDark ? 'text-[#A3A3A3]' : 'text-[#525252]'
+                      isSurface
+                        ? 'text-[var(--text-secondary)]'
+                        : isDark
+                        ? 'text-[#A3A3A3]'
+                        : 'text-[#525252]'
                     }`}
                   >
                     {unitSuffix}
@@ -191,7 +218,11 @@ function WheelColumn({
       <span
         aria-hidden="true"
         className={`mt-1 text-[11px] font-medium ${
-          isDark ? 'text-[#A3A3A3]' : 'text-[#707070]'
+          isSurface
+            ? 'text-[var(--text-muted)]'
+            : isDark
+            ? 'text-[#A3A3A3]'
+            : 'text-[#707070]'
         }`}
       >
         {label}
@@ -204,7 +235,7 @@ interface DurationWheelPickerProps {
   valueSeconds: number;
   maxHours?: number;
   visibleRows?: 3 | 5;
-  theme?: 'light' | 'dark';
+  theme?: 'light' | 'dark' | 'surface';
   onChange: (totalSeconds: number) => void;
 }
 
@@ -218,6 +249,7 @@ export function DurationWheelPicker({
   const { hours, minutes, seconds } = splitSecondsToHms(valueSeconds);
   const clampedHours = Math.min(maxHours, hours);
   const isDark = theme === 'dark';
+  const isSurface = theme === 'surface';
   const padRows = Math.floor(visibleRows / 2);
 
   const handleChangePart = (nextH: number, nextM: number, nextS: number) => {
@@ -233,7 +265,9 @@ export function DurationWheelPicker({
       role="group"
       aria-label="Duration wheel picker"
       className={`relative rounded-xl border px-3 py-2 ${
-        isDark
+        isSurface
+          ? 'border-[var(--border)] bg-[var(--wheel-bg)]'
+          : isDark
           ? 'border-[#2A2A2A] bg-[#1C1C1C]'
           : 'border-[#E5E5E5] bg-[#FAFAFA]'
       }`}
@@ -242,7 +276,9 @@ export function DurationWheelPicker({
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute inset-x-3 rounded-lg border ${
-          isDark
+          isSurface
+            ? 'border-[var(--border)] bg-[var(--wheel-band)] shadow-[0_1px_2px_rgba(0,0,0,0.03)]'
+            : isDark
             ? 'border-[#333333] bg-[#262626]'
             : 'border-[#E5E5E5] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]'
         }`}
@@ -265,7 +301,11 @@ export function DurationWheelPicker({
         <span
           aria-hidden="true"
           className={`flex items-center pb-5 font-mono text-lg font-medium ${
-            isDark ? 'text-[#707070]' : 'text-[#A3A3A3]'
+            isSurface
+              ? 'text-[var(--text-faint)]'
+              : isDark
+              ? 'text-[#707070]'
+              : 'text-[#A3A3A3]'
           }`}
         >
           :
@@ -282,7 +322,11 @@ export function DurationWheelPicker({
         <span
           aria-hidden="true"
           className={`flex items-center pb-5 font-mono text-lg font-medium ${
-            isDark ? 'text-[#707070]' : 'text-[#A3A3A3]'
+            isSurface
+              ? 'text-[var(--text-faint)]'
+              : isDark
+              ? 'text-[#707070]'
+              : 'text-[#A3A3A3]'
           }`}
         >
           :

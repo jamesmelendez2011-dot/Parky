@@ -20,6 +20,7 @@ import {
   updateNotificationSettings,
   updateStartCountdown,
   updateTask,
+  updateTheme,
 } from './engine';
 import {
   formatClock,
@@ -512,3 +513,18 @@ test('android setup checklist persists updates independently and counts progress
   });
 });
 
+test('theme defaults to white and updates immutably across white, gray, and black', () => {
+  const s0 = createInitialState(BASE_MS);
+  assert.equal(s0.settings.theme, 'white');
+
+  const sGray = updateTheme(s0, 'gray');
+  assert.equal(sGray.settings.theme, 'gray');
+  assert.equal(s0.settings.theme, 'white');
+
+  const sBlack = updateTheme(sGray, 'black');
+  assert.equal(sBlack.settings.theme, 'black');
+  assert.equal(sGray.settings.theme, 'gray');
+
+  const sWhite = updateTheme(sBlack, 'white');
+  assert.equal(sWhite.settings.theme, 'white');
+});

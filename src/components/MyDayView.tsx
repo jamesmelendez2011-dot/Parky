@@ -1,7 +1,12 @@
-import { ArrowUpRight, Check, Pause, Play, Plus, Repeat } from 'lucide-react';
-import { BrandLogo } from './BrandLogo';
+import { ArrowUpRight, Check, Clock, Pause, Play, Plus, Repeat } from 'lucide-react';
+import { ThemeBrandLogo } from './ThemeBrandLogo';
 import { DailyGoalBar } from './DailyGoalBar';
 import { getOpenSessionForTask } from '../core/engine';
+import {
+  formatScheduleRange,
+  getScheduledTaskProgress,
+  isScheduledTask,
+} from '../core/schedule';
 import {
   formatClock,
   formatDuration,
@@ -68,17 +73,17 @@ export function MyDayView({
 
   return (
     <main className="anim-view-enter mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-6 md:pb-12 md:pt-8">
-      <div className="mb-6 flex flex-col gap-1 border-b border-[#E5E5E5] pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-6 flex flex-col gap-1 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-medium text-[#707070]">
+          <p className="text-xs font-medium text-[var(--text-muted)]">
             {formatHumanDate(todayKey, todayKey)}
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-[-0.025em] text-[#111111] sm:text-3xl">
+          <h1 className="mt-1 text-2xl font-bold tracking-[-0.025em] text-[var(--text-primary)] sm:text-3xl">
             My Day
           </h1>
         </div>
-        <p className="text-sm text-[#707070] tabular-nums">
-          <span className={todayStats.completedTasksCount > 0 ? 'font-medium text-emerald-700' : ''}>
+        <p className="text-sm text-[var(--text-muted)] tabular-nums">
+          <span className={todayStats.completedTasksCount > 0 ? 'font-medium text-[var(--emerald-text)]' : ''}>
             {todayStats.completedTasksCount} of {todayStats.plannedTasksCount} completed
           </span>
           <span aria-hidden="true"> · </span>
@@ -95,26 +100,26 @@ export function MyDayView({
       {liveSession && liveTask && (
         <section
           aria-label="Active focus session"
-          className="anim-pop-in mb-6 flex flex-col justify-between gap-4 rounded-xl bg-[#111111] p-4 text-white sm:flex-row sm:items-center sm:px-5"
+          className="anim-pop-in mb-6 flex flex-col justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--live-banner-bg)] p-4 text-[var(--live-banner-fg)] sm:flex-row sm:items-center sm:px-5"
         >
           <div className="min-w-0">
-            <p className="text-xs font-medium text-[#A3A3A3]">
+            <p className="text-xs font-medium text-[var(--live-banner-muted)]">
               {liveSession.status === 'expired'
                 ? 'Allocated time ended'
                 : 'Focus timer running'}
             </p>
-            <p className="mt-0.5 truncate text-base font-medium text-white">
+            <p className="mt-0.5 truncate text-base font-medium text-[var(--live-banner-fg)]">
               {liveTask.title}
             </p>
           </div>
           <div className="flex items-center justify-between gap-4 sm:justify-end">
-            <span className="font-mono text-2xl font-semibold tabular-nums text-white">
+            <span className="font-mono text-2xl font-semibold tabular-nums text-[var(--live-banner-fg)]">
               {liveSession.status === 'expired' ? '00:00' : formatClock(liveRemaining)}
             </span>
             <button
               type="button"
               onClick={() => onOpenFocusMode(liveSession.id)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-sm font-medium text-[#111111] transition-colors hover:bg-[#F5F5F5] whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[var(--live-banner-btn-bg)] px-4 py-2 text-sm font-medium text-[var(--live-banner-btn-fg)] transition-opacity hover:opacity-90 whitespace-nowrap shrink-0"
             >
               <span>{liveSession.status === 'expired' ? 'Resolve' : 'Open focus'}</span>
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -126,20 +131,20 @@ export function MyDayView({
       {!hasAnyTodayTasks ? (
         <section
           aria-label="Empty workspace"
-          className="anim-pop-in rounded-xl border border-[#E5E5E5] bg-white px-6 py-12 text-center sm:px-10 sm:py-16"
+          className="anim-pop-in rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] px-6 py-12 text-center sm:px-10 sm:py-16"
         >
-          <BrandLogo variant="stacked" className="mx-auto mb-6 w-36 sm:w-44" />
-          <h2 className="mx-auto max-w-md text-lg font-bold tracking-[-0.02em] text-[#111111]">
+          <ThemeBrandLogo variant="stacked" className="mx-auto mb-6 w-36 sm:w-44" />
+          <h2 className="mx-auto max-w-md text-lg font-bold tracking-[-0.02em] text-[var(--text-primary)]">
             Give your next task a clear time boundary
           </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#707070]">
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--text-muted)]">
             Work expands to fill the time available. Add one task, choose how many minutes to allocate, and start focusing.
           </p>
           <div className="mt-6 flex items-center justify-center">
             <button
               type="button"
               onClick={onOpenCreate}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#111111] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#2A2A2A] whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] whitespace-nowrap shrink-0"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Create first task</span>
@@ -154,22 +159,87 @@ export function MyDayView({
               <div className="mb-3 flex items-baseline justify-between">
                 <h2
                   id="section-in-progress"
-                  className="text-sm font-semibold text-[#111111]"
+                  className="text-sm font-semibold text-[var(--text-primary)]"
                 >
                   In progress
                 </h2>
-                <span className="text-xs font-mono tabular-nums text-[#707070]">
+                <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
                   {inProgressTasks.length}
                 </span>
               </div>
 
               {inProgressTasks.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#E5E5E5] bg-white px-4 py-5 text-sm text-[#707070]">
+                <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-surface)] px-4 py-5 text-sm text-[var(--text-muted)]">
                   No tasks currently in progress. Start one from To do.
                 </div>
               ) : (
-                <ul className="divide-y divide-[#E5E5E5] rounded-xl border border-[#E5E5E5] bg-white">
+                <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
                   {inProgressTasks.map((task) => {
+                    if (isScheduledTask(task)) {
+                      const sched = getScheduledTaskProgress(task, nowMs, todayKey);
+                      const elapsed = sched?.elapsedSeconds ?? 0;
+                      const remaining = sched?.remainingSeconds ?? 0;
+                      const pct = sched?.progressPercent ?? 0;
+                      return (
+                        <li
+                          key={task.id}
+                          className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onOpenTaskDetails(task.id)}
+                            aria-label={`Inspect scheduled task ${task.title}`}
+                            className="min-w-0 flex-1 py-1 text-left"
+                          >
+                            <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+                              {task.title}
+                            </p>
+                            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-muted)] tabular-nums">
+                              <span className="font-mono text-[var(--text-primary)] whitespace-nowrap">
+                                {formatScheduleRange(
+                                  task.scheduledStartTime!,
+                                  task.scheduledEndTime!
+                                )}
+                              </span>
+                              {task.repeatDaily && (
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                                  <Repeat className="h-3 w-3" aria-hidden="true" />
+                                  <span>Daily</span>
+                                </span>
+                              )}
+                            </p>
+                            <div
+                              aria-hidden="true"
+                              className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[var(--progress-track)]"
+                            >
+                              <div
+                                className="h-full rounded-full bg-[var(--progress-fill)] transition-[width] duration-500 ease-out"
+                                style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
+                              />
+                            </div>
+                            <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)] tabular-nums">
+                              <span className="whitespace-nowrap">
+                                {formatDuration(elapsed)} elapsed
+                              </span>
+                              <span className="whitespace-nowrap">
+                                {formatDuration(remaining)} left
+                              </span>
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => onOpenTaskDetails(task.id)}
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-inset)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-hover)] whitespace-nowrap shrink-0"
+                            aria-label={`Scheduled task ${task.title}, counting automatically`}
+                          >
+                            <Clock className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                            <span>Auto</span>
+                          </button>
+                        </li>
+                      );
+                    }
+
                     const session = getOpenSessionForTask(state, task.id, todayKey);
                     const isRunning = session?.status === 'running';
                     const isExpired = session?.status === 'expired';
@@ -189,10 +259,10 @@ export function MyDayView({
                           aria-label={`Inspect task ${task.title}`}
                           className="min-w-0 flex-1 py-1 text-left"
                         >
-                          <p className="truncate text-sm font-medium text-[#111111]">
+                          <p className="truncate text-sm font-medium text-[var(--text-primary)]">
                             {task.title}
                           </p>
-                          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-[#707070] tabular-nums">
+                          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-[var(--text-muted)] tabular-nums">
                             <span>
                               {isRunning
                                 ? 'Running'
@@ -201,7 +271,7 @@ export function MyDayView({
                                 : 'Paused'}
                             </span>
                             <span aria-hidden="true">·</span>
-                            <span className="font-mono text-[#111111]">
+                            <span className="font-mono text-[var(--text-primary)]">
                               {isExpired ? '00:00 left' : `${formatClock(remaining)} left`}
                             </span>
                             <span aria-hidden="true">·</span>
@@ -242,8 +312,8 @@ export function MyDayView({
                           }
                           className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                             isRunning || isExpired
-                              ? 'bg-[#111111] text-white hover:bg-[#2A2A2A]'
-                              : 'border border-[#E5E5E5] bg-[#F5F5F5] text-[#111111] hover:border-[#111111] hover:bg-white'
+                              ? 'bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)]'
+                              : 'border border-[var(--border)] bg-[var(--bg-surface-muted)] text-[var(--text-primary)] hover:border-[var(--accent)] hover:bg-[var(--bg-surface-hover)]'
                           }`}
                         >
                           {isRunning ? (
@@ -270,66 +340,126 @@ export function MyDayView({
               <div className="mb-3 flex items-baseline justify-between">
                 <h2
                   id="section-todo"
-                  className="text-sm font-semibold text-[#111111]"
+                  className="text-sm font-semibold text-[var(--text-primary)]"
                 >
                   To do
                 </h2>
-                <span className="text-xs font-mono tabular-nums text-[#707070]">
+                <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
                   {todoTasks.length}
                 </span>
               </div>
 
               {todoTasks.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#E5E5E5] bg-white px-4 py-5 text-sm text-[#707070]">
+                <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-surface)] px-4 py-5 text-sm text-[var(--text-muted)]">
                   Nothing waiting in To do.
                 </div>
               ) : (
-                <ul className="divide-y divide-[#E5E5E5] rounded-xl border border-[#E5E5E5] bg-white">
-                  {todoTasks.map((task) => (
-                    <li
-                      key={task.id}
-                      className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onOpenTaskDetails(task.id)}
-                        aria-label={`Inspect task ${task.title}`}
-                        className="min-w-0 flex-1 py-1 text-left"
-                      >
-                        <p className="truncate text-sm font-medium text-[#111111]">
-                          {task.title}
-                        </p>
-                        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-[#707070] tabular-nums">
-                          <span>{formatDuration(task.allocatedSeconds)}</span>
-                          {task.repeatDaily && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="inline-flex items-center gap-1">
-                                <Repeat className="h-3 w-3" aria-hidden="true" />
-                                <span>Daily</span>
+                <ul className="divide-y divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--bg-surface)]">
+                  {todoTasks.map((task) => {
+                    if (isScheduledTask(task)) {
+                      const sched = getScheduledTaskProgress(task, nowMs, todayKey);
+                      const secondsUntilStart = sched
+                        ? Math.max(0, Math.ceil((sched.startMs - nowMs) / 1000))
+                        : 0;
+                      return (
+                        <li
+                          key={task.id}
+                          className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => onOpenTaskDetails(task.id)}
+                            aria-label={`Inspect scheduled task ${task.title}`}
+                            className="min-w-0 flex-1 py-1 text-left"
+                          >
+                            <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+                              {task.title}
+                            </p>
+                            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-muted)] tabular-nums">
+                              <span className="font-mono text-[var(--text-primary)] whitespace-nowrap">
+                                {formatScheduleRange(
+                                  task.scheduledStartTime!,
+                                  task.scheduledEndTime!
+                                )}
                               </span>
-                            </>
-                          )}
-                          {task.carriedOverFrom && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span>Carried over</span>
-                            </>
-                          )}
-                        </p>
-                      </button>
+                              <span className="whitespace-nowrap">
+                                {formatDuration(task.allocatedSeconds)}
+                              </span>
+                              {task.repeatDaily && (
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                                  <Repeat className="h-3 w-3" aria-hidden="true" />
+                                  <span>Daily</span>
+                                </span>
+                              )}
+                            </p>
+                            {secondsUntilStart > 0 && (
+                              <p className="mt-0.5 text-[11px] text-[var(--text-muted)] tabular-nums">
+                                {secondsUntilStart > 60
+                                  ? `Starts in ${formatDuration(secondsUntilStart)}`
+                                  : 'Starting soon'}
+                              </p>
+                            )}
+                          </button>
 
-                      <button
-                        type="button"
-                        onClick={() => onStartOrResume(task.id)}
-                        aria-label={`Start ${task.title}`}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#111111] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#2A2A2A] active:scale-[0.98] whitespace-nowrap shrink-0"
+                          <button
+                            type="button"
+                            onClick={() => onOpenTaskDetails(task.id)}
+                            aria-label={`Scheduled task ${task.title}`}
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface-inset)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-hover)] whitespace-nowrap shrink-0"
+                          >
+                            <Clock className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                            <span>Scheduled</span>
+                          </button>
+                        </li>
+                      );
+                    }
+
+                    return (
+                      <li
+                        key={task.id}
+                        className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
                       >
-                        <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Start</span>
-                      </button>
-                    </li>
-                  ))}
+                        <button
+                          type="button"
+                          onClick={() => onOpenTaskDetails(task.id)}
+                          aria-label={`Inspect task ${task.title}`}
+                          className="min-w-0 flex-1 py-1 text-left"
+                        >
+                          <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+                            {task.title}
+                          </p>
+                          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-[var(--text-muted)] tabular-nums">
+                            <span>{formatDuration(task.allocatedSeconds)}</span>
+                            {task.repeatDaily && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="inline-flex items-center gap-1">
+                                  <Repeat className="h-3 w-3" aria-hidden="true" />
+                                  <span>Daily</span>
+                                </span>
+                              </>
+                            )}
+                            {task.carriedOverFrom && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span>Carried over</span>
+                              </>
+                            )}
+                          </p>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => onStartOrResume(task.id)}
+                          aria-label={`Start ${task.title}`}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-xs font-medium text-[var(--accent-fg)] transition-colors hover:bg-[var(--accent-hover)] active:scale-[0.98] whitespace-nowrap shrink-0"
+                        >
+                          <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Start</span>
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>
@@ -340,14 +470,14 @@ export function MyDayView({
                 <h2
                   id="section-completed"
                   className={`text-sm font-semibold ${
-                    completedTodayTasks.length > 0 ? 'text-emerald-800' : 'text-[#111111]'
+                    completedTodayTasks.length > 0 ? 'text-[var(--emerald-text)]' : 'text-[var(--text-primary)]'
                   }`}
                 >
                   Completed
                 </h2>
                 <span
                   className={`text-xs font-mono font-semibold tabular-nums ${
-                    completedTodayTasks.length > 0 ? 'text-emerald-700' : 'text-[#707070]'
+                    completedTodayTasks.length > 0 ? 'text-[var(--emerald-text)]' : 'text-[var(--text-muted)]'
                   }`}
                 >
                   {completedTodayTasks.length}
@@ -355,20 +485,23 @@ export function MyDayView({
               </div>
 
               {completedTodayTasks.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#E5E5E5] bg-white px-4 py-5 text-sm text-[#707070]">
+                <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg-surface)] px-4 py-5 text-sm text-[var(--text-muted)]">
                   Completed tasks for today will appear here.
                 </div>
               ) : (
-                <ul className="divide-y divide-emerald-200/80 rounded-xl border border-emerald-200 bg-emerald-50/75 overflow-hidden">
+                <ul className="divide-y divide-[var(--emerald-border)] rounded-xl border border-[var(--emerald-border)] bg-[var(--emerald-bg)] overflow-hidden">
                   {completedTodayTasks.map((task) => {
+                    const scheduled = isScheduledTask(task);
+                    const schedProgress = scheduled
+                      ? getScheduledTaskProgress(task, nowMs, task.scheduledDate)
+                      : null;
                     const taskSessions = state.sessions.filter(
                       (s) => s.taskId === task.id && getLocalDateKey(s.startedAt) === todayKey
                     );
                     const lastSession = taskSessions[taskSessions.length - 1];
-                    const activeSec = taskSessions.reduce(
-                      (sum, s) => sum + getActiveSeconds(s, nowMs),
-                      0
-                    );
+                    const activeSec = scheduled
+                      ? schedProgress?.elapsedSeconds ?? task.allocatedSeconds
+                      : taskSessions.reduce((sum, s) => sum + getActiveSeconds(s, nowMs), 0);
                     const origAlloc =
                       lastSession?.originalAllocatedSeconds ?? task.allocatedSeconds;
 
@@ -378,7 +511,7 @@ export function MyDayView({
                           type="button"
                           onClick={() => onOpenTaskDetails(task.id)}
                           aria-label={`Inspect completed task ${task.title}`}
-                          className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-emerald-100/60 sm:px-5"
+                          className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--emerald-hover)] sm:px-5"
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             <span
@@ -388,11 +521,16 @@ export function MyDayView({
                               <Check className="h-3 w-3" strokeWidth={3} />
                             </span>
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-medium text-emerald-950 line-through decoration-emerald-600/55">
+                              <p className="truncate text-sm font-medium text-[var(--emerald-title)] line-through decoration-emerald-500/60">
                                 {task.title}
                               </p>
-                              <p className="mt-0.5 text-xs text-emerald-800/80 tabular-nums">
-                                {activeSec > 0
+                              <p className="mt-0.5 text-xs text-[var(--emerald-text-muted)] tabular-nums">
+                                {scheduled
+                                  ? `${formatDuration(activeSec)} scheduled · ${formatScheduleRange(
+                                      task.scheduledStartTime!,
+                                      task.scheduledEndTime!
+                                    )}`
+                                  : activeSec > 0
                                   ? `${formatDuration(activeSec)} focused · ${formatDuration(origAlloc)} limit`
                                   : `Completed · ${formatDuration(origAlloc)} limit`}
                               </p>
@@ -411,33 +549,33 @@ export function MyDayView({
           <aside
             aria-label="Today summary"
             style={{ animationDelay: '100ms' }}
-            className="anim-pop-in hidden lg:block space-y-4 rounded-xl border border-[#E5E5E5] bg-white p-5"
+            className="anim-pop-in hidden lg:block space-y-4 rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-5"
           >
-            <h2 className="text-sm font-semibold text-[#111111]">Today at a glance</h2>
-            <dl className="space-y-4 border-t border-[#E5E5E5] pt-4">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">Today at a glance</h2>
+            <dl className="space-y-4 border-t border-[var(--border)] pt-4">
               <div className="flex items-baseline justify-between">
-                <dt className="text-sm text-[#707070]">Completed</dt>
-                <dd className="font-mono text-base font-semibold tabular-nums text-[#111111]">
+                <dt className="text-sm text-[var(--text-muted)]">Completed</dt>
+                <dd className="font-mono text-base font-semibold tabular-nums text-[var(--text-primary)]">
                   {todayStats.completedTasksCount}/{todayStats.plannedTasksCount}
                 </dd>
               </div>
               <div className="flex items-baseline justify-between">
-                <dt className="text-sm text-[#707070]">Active focus</dt>
-                <dd className="font-mono text-base font-semibold tabular-nums text-[#111111]">
+                <dt className="text-sm text-[var(--text-muted)]">Active focus</dt>
+                <dd className="font-mono text-base font-semibold tabular-nums text-[var(--text-primary)]">
                   {formatDuration(todayStats.activeFocusSeconds)}
                 </dd>
               </div>
               <div className="flex items-baseline justify-between">
-                <dt className="text-sm text-[#707070]">Completion rate</dt>
-                <dd className="font-mono text-base font-semibold tabular-nums text-[#111111]">
+                <dt className="text-sm text-[var(--text-muted)]">Completion rate</dt>
+                <dd className="font-mono text-base font-semibold tabular-nums text-[var(--text-primary)]">
                   {todayStats.completionRate !== null
                     ? `${todayStats.completionRate}%`
                     : '—'}
                 </dd>
               </div>
             </dl>
-            <p className="border-t border-[#E5E5E5] pt-4 text-xs leading-relaxed text-[#707070]">
-              Only one focus timer can run at a time. Starting another task pauses the active session automatically.
+            <p className="border-t border-[var(--border)] pt-4 text-xs leading-relaxed text-[var(--text-muted)]">
+              Only one focus timer runs at a time. Scheduled tasks count automatically during their set hours, even when Parky is closed.
             </p>
           </aside>
         </div>

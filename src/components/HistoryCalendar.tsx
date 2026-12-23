@@ -25,13 +25,13 @@ const TIER_BAR_COLOR: Record<GoalTier, string> = {
 
 const TIER_CELL_TINT: Record<GoalTier, string> = {
   idle: '',
-  started: 'bg-slate-50/70',
-  quarter: 'bg-sky-50/75',
-  half: 'bg-amber-50/75',
-  three_quarters: 'bg-teal-50/80',
-  reached: 'bg-emerald-50/85',
-  exceeded: 'bg-purple-50/85',
-  unstoppable: 'bg-orange-50/90',
+  started: 'cal-tint-started',
+  quarter: 'cal-tint-quarter',
+  half: 'cal-tint-half',
+  three_quarters: 'cal-tint-three_quarters',
+  reached: 'cal-tint-reached',
+  exceeded: 'cal-tint-exceeded',
+  unstoppable: 'cal-tint-unstoppable',
 };
 
 const LEGEND_ITEMS: Array<{ label: string; colorClass: string }> = [
@@ -99,15 +99,15 @@ export function HistoryCalendar({
     <section
       aria-label="History calendar"
       data-testid="history-calendar"
-      className="rounded-xl border border-[#E5E5E5] bg-white p-4 sm:p-5"
+      className="rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] p-4 sm:p-5"
     >
       {/* Month header */}
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-[#111111] tabular-nums">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
             {formatMonthYear(viewMonthKey)}
           </h2>
-          <p className="mt-0.5 text-[11px] text-[#707070] tabular-nums">
+          <p className="mt-0.5 text-[11px] text-[var(--text-muted)] tabular-nums">
             {monthActiveDays > 0
               ? `${monthActiveDays} active ${monthActiveDays === 1 ? 'day' : 'days'} · ${formatDuration(monthFocusSeconds)}`
               : 'No focus time recorded this month'}
@@ -119,7 +119,7 @@ export function HistoryCalendar({
             type="button"
             onClick={() => setViewMonthKey((m) => shiftMonthKey(m, -1))}
             aria-label="Previous month"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E5E5] bg-white text-[#111111] transition-colors hover:bg-[#F5F5F5]"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-hover)]"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -128,7 +128,7 @@ export function HistoryCalendar({
             onClick={() => setViewMonthKey((m) => shiftMonthKey(m, 1))}
             disabled={isAtCurrentMonth}
             aria-label="Next month"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E5E5] bg-white text-[#111111] transition-colors hover:bg-[#F5F5F5] disabled:cursor-not-allowed disabled:opacity-35"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-hover)] disabled:cursor-not-allowed disabled:opacity-35"
           >
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -140,7 +140,7 @@ export function HistoryCalendar({
         {WEEKDAYS.map((day) => (
           <span
             key={day}
-            className="py-1 text-[10px] font-medium uppercase tracking-wide text-[#A3A3A3]"
+            className="py-1 text-[10px] font-medium uppercase tracking-wide text-[var(--text-faint)]"
           >
             {day}
           </span>
@@ -168,32 +168,32 @@ export function HistoryCalendar({
                 !cell.inCurrentMonth ? 'opacity-40' : ''
               } ${
                 isSelected
-                  ? 'border-[#111111] ring-1 ring-[#111111] ' + (tier !== 'idle' ? TIER_CELL_TINT[tier] : 'bg-[#F5F5F5]')
+                  ? 'border-[var(--accent)] ring-1 ring-[var(--accent)] ' + (tier !== 'idle' ? TIER_CELL_TINT[tier] : 'bg-[var(--bg-surface-muted)]')
                   : isFuture
-                  ? 'cursor-not-allowed border-transparent bg-transparent text-[#C4C4C4]'
+                  ? 'cursor-not-allowed border-transparent bg-transparent text-[var(--text-disabled)]'
                   : tier !== 'idle'
-                  ? `border-transparent ${TIER_CELL_TINT[tier]} hover:border-[#D4D4D4]`
-                  : 'border-transparent hover:border-[#E5E5E5] hover:bg-[#FAFAFA]'
+                  ? `border-transparent ${TIER_CELL_TINT[tier]} hover:border-[var(--border-strong)]`
+                  : 'border-transparent hover:border-[var(--border)] hover:bg-[var(--bg-surface-inset)]'
               }`}
             >
               <span
                 className={`flex h-4 items-center gap-0.5 text-xs leading-none tabular-nums ${
                   isSelected || isToday
-                    ? 'font-bold text-[#111111]'
+                    ? 'font-bold text-[var(--text-primary)]'
                     : isFuture
-                    ? 'text-[#C4C4C4]'
-                    : 'font-medium text-[#262626]'
+                    ? 'text-[var(--text-disabled)]'
+                    : 'font-medium text-[var(--text-primary)]'
                 }`}
               >
                 <span>{cell.dayNumber}</span>
                 {isFire && (
-                  <Flame className="h-2.5 w-2.5 shrink-0 fill-orange-500 text-orange-600" aria-hidden="true" />
+                  <Flame className="h-2.5 w-2.5 shrink-0 fill-orange-500 text-orange-500" aria-hidden="true" />
                 )}
               </span>
 
               {/* Mini tier progress bar */}
               {activeSeconds > 0 ? (
-                <span className="h-1.5 w-full overflow-hidden rounded-full bg-black/10">
+                <span className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--calendar-track)]">
                   <span
                     className={`block h-full rounded-full ${TIER_BAR_COLOR[tier]}`}
                     style={{ width: `${Math.max(18, fillPercent)}%` }}
@@ -202,12 +202,12 @@ export function HistoryCalendar({
               ) : plannedCount > 0 && !isFuture ? (
                 <span
                   aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full bg-[#D4D4D4]"
+                  className="h-1.5 w-1.5 rounded-full bg-[var(--border-strong)]"
                 />
               ) : isToday ? (
                 <span
                   aria-hidden="true"
-                  className="h-1 w-4 rounded-full bg-[#111111]/25"
+                  className="h-1 w-4 rounded-full bg-[var(--calendar-mark)]"
                 />
               ) : (
                 <span className="h-1.5" aria-hidden="true" />
@@ -218,11 +218,11 @@ export function HistoryCalendar({
       </div>
 
       {/* Color legend */}
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-[#F0F0F0] pt-3">
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-[var(--border-subtle)] pt-3">
         {LEGEND_ITEMS.map((item) => (
           <span
             key={item.label}
-            className="inline-flex items-center gap-1 text-[10px] font-medium text-[#707070] tabular-nums"
+            className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--text-muted)] tabular-nums"
           >
             <span
               aria-hidden="true"

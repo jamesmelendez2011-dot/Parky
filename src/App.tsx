@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CompletionSummaryData, CompletionView } from './components/CompletionView';
 import { CreateTaskModal } from './components/CreateTaskModal';
 import { FocusModeView } from './components/FocusModeView';
-import { AppTab, Header } from './components/Header';
+import { Header, AppTab } from './components/Header';
+import { LaunchIntro } from './components/LaunchIntro';
 import { MyDayView } from './components/MyDayView';
 import { SettingsModal } from './components/SettingsModal';
 import { StatisticsView } from './components/StatisticsView';
@@ -16,6 +17,7 @@ import {
   extendSession,
   getOpenSessionForTask,
   pauseSession,
+  reconcileScheduledTasks,
   reconcileSessions,
   rolloverTasks,
   startOrResumeTask,
@@ -24,7 +26,9 @@ import {
   updateNotificationSettings,
   updateStartCountdown,
   updateTask,
+  updateTheme,
 } from './core/engine';
+import { isScheduledTask } from './core/schedule';
 import {
   formatClock,
   getExpirationTimestampMs,
@@ -32,7 +36,7 @@ import {
   getRemainingSeconds,
   getTotalAllowedSeconds,
 } from './core/time';
-import { AppState, StartCountdownSeconds, Task } from './core/types';
+import { AppState, AppTheme, StartCountdownSeconds, Task, TaskMode } from './core/types';
 import { useAnimatedPresence } from './hooks/useAnimatedPresence';
 import { unlockCompletionAudio } from './services/alerts';
 import {
@@ -80,6 +84,26 @@ function writePersistedFocusId(sessionId: string | null): void {
   }
 }
 
+function readNotificationLaunchIntent(): {
+  isFromNotification: boolean;
+  sessionId: string | null;
+  taskId: string | null;
+} {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('from') !== 'notification') {
+      return { isFromNotification: false, sessionId: null, taskId: null };
+    }
+    const sessionId = params.get('session') || null;
+    const taskId = params.get('task') || null;
+    // Strip query string cleanly so a normal reload later behaves like a regular launch
+    window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+    return { isFromNotification: true, sessionId, taskId };
+  } catch {
+    return { isFromNotification: false, sessionId: null, taskId: null };
+  }
+}
+
 export default function App() {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [activeTab, setActiveTab] = useState<AppTab>('my-day');
@@ -102,7 +126,11 @@ export default function App() {
       rolledState,
       now
     );
-    const backfilledState = backfillDailyHistory(reconciledState, now);
+    const { state: schedReconciledState } = reconcileScheduledTasks(
+      reconciledState,
+      now
+    );
+    const backfilledState = backfillDailyHistory(schedReconciledState, now);
     saveAppState(backfilledState);
 
     // When opening first thing on a new morning, land directly on the My Day home page
@@ -110,6 +138,7 @@ export default function App() {
       writePersistedFocusId(null);
     }
 
+    const notificationLaunch = readNotificationLaunchIntent();
     const persistedFocus = isNewDay ? null : readPersistedFocusId();
     const expiredId = isNewDay
       ? null
@@ -126,6 +155,29 @@ export default function App() {
         ? persistedFocus
         : null;
 
+    const notifTargetSession = notificationLaunch.isFromNotification
+      ? (notificationLaunch.sessionId
+          ? reconciledState.sessions.find(
+              (s) =>
+                s.id === notificationLaunch.sessionId &&
+                (s.status === 'running' || s.status === 'paused' || s.status === 'expired')
+            )
+          : undefined) ??
+        (notificationLaunch.taskId
+          ? reconciledState.sessions.find(
+              (s) =>
+                s.taskId === notificationLaunch.taskId &&
+                (s.status === 'running' || s.status === 'paused' || s.status === 'expired')
+            )
+          : undefined) ??
+        reconciledState.sessions.find(
+          (s) => s.status === 'running' || s.status === 'expired' || s.status === 'paused'
+        )
+      : undefined;
+
+    const shouldPlayIntro =
+      !notificationLaunch.isFromNotification && !expiredId && !validPersistedFocus;
+
     return {
       initialState: backfilledState,
       loadError: loaded.error,
@@ -133,11 +185,15 @@ export default function App() {
       rolledOverCount,
       dailyCreatedCount,
       newlyExpiredSessions: isNewDay ? [] : newlyExpiredSessions,
-      initialFocusSessionId: expiredId ?? validPersistedFocus,
+      initialFocusSessionId:
+        notifTargetSession?.id ?? expiredId ?? validPersistedFocus ?? null,
+      shouldPlayIntro,
     };
   });
 
   const [state, setState] = useState<AppState>(bootResult.initialState);
+  const [showIntro, setShowIntro] = useState<boolean>(bootResult.shouldPlayIntro);
+  const [introExiting, setIntroExiting] = useState<boolean>(false);
   const [openFocusSessionId, setOpenFocusSessionId] = useState<string | null>(
     bootResult.initialFocusSessionId
   );
@@ -155,6 +211,23 @@ export default function App() {
 
   const stateRef = useRef<AppState>(state);
   stateRef.current = state;
+
+  const activeTheme: AppTheme = state.settings.theme ?? 'white';
+
+  // Keep <html data-theme="..."> and browser chrome theme-color in sync with selected theme
+  useEffect(() => {
+    document.documentElement.dataset.theme = activeTheme;
+    const color =
+      activeTheme === 'black'
+        ? '#000000'
+        : activeTheme === 'gray'
+        ? '#3F3F46'
+        : '#FFFFFF';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', color);
+    }
+  }, [activeTheme]);
 
   // Persist state helper
   const commitState = useCallback((nextState: AppState) => {
@@ -218,6 +291,12 @@ export default function App() {
         setOpenFocusSessionId(firstExpired.id);
       }
 
+      const schedReconciled = reconcileScheduledTasks(working, now);
+      if (schedReconciled.changed) {
+        working = backfillDailyHistory(schedReconciled.state, now);
+        mutated = true;
+      }
+
       if (mutated) {
         stateRef.current = working;
         saveAppState(working);
@@ -250,7 +329,8 @@ export default function App() {
       if (e.key === STORAGE_KEY) {
         const loaded = loadAppState();
         const rolled = rolloverTasks(loaded.state, Date.now());
-        setState(backfillDailyHistory(rolled.state, Date.now()));
+        const sched = reconcileScheduledTasks(rolled.state, Date.now());
+        setState(backfillDailyHistory(sched.state, Date.now()));
       }
     };
     window.addEventListener('storage', handleStorage);
@@ -385,7 +465,7 @@ export default function App() {
   // Opens the centered Play ready screen before starting/resuming the clock
   const handlePrepareStartOrResume = (taskId: string) => {
     const task = state.tasks.find((t) => t.id === taskId);
-    if (!task) return;
+    if (!task || isScheduledTask(task)) return;
     const existingOpen = getOpenSessionForTask(state, taskId, todayKey);
     if (existingOpen && (existingOpen.status === 'running' || existingOpen.status === 'expired')) {
       setPendingStartTaskId(null);
@@ -412,6 +492,10 @@ export default function App() {
 
   const handleChangeStartCountdown = (seconds: StartCountdownSeconds) => {
     commitState(updateStartCountdown(stateRef.current, seconds));
+  };
+
+  const handleChangeTheme = (theme: AppTheme) => {
+    commitState(updateTheme(stateRef.current, theme));
   };
 
   const handleChangeDailyGoal = (goalSeconds: number) => {
@@ -454,6 +538,10 @@ export default function App() {
   // Listen for notification bar action clicks (Pause / Resume / +5m / Finish / Tap to return)
   useEffect(() => {
     const handleAction = (evt: NotificationActionEvent) => {
+      // Entering via any notification or notification button skips the launch intro immediately
+      setShowIntro(false);
+      setIntroExiting(false);
+
       const current = stateRef.current;
       const targetSession =
         (evt.sessionId
@@ -546,6 +634,9 @@ export default function App() {
     description?: string;
     allocatedSeconds: number;
     repeatDaily?: boolean;
+    mode?: TaskMode;
+    scheduledStartTime?: string;
+    scheduledEndTime?: string;
   }): string | null => {
     const now = Date.now();
     if (editingTask) {
@@ -635,8 +726,22 @@ export default function App() {
   const completionPresence = useAnimatedPresence(completionSummary, 330);
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-[#111111]">
-      <Header
+    <>
+      {showIntro && (
+        <LaunchIntro
+          onExitStart={() => setIntroExiting(true)}
+          onComplete={() => {
+            setShowIntro(false);
+            setIntroExiting(false);
+          }}
+        />
+      )}
+      <div
+        className={`min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)] ${
+          introExiting ? 'intro-app-reveal' : ''
+        }`}
+      >
+        <Header
         activeTab={activeTab}
         onSelectTab={(tab) => {
           setActiveTab(tab);
@@ -741,11 +846,13 @@ export default function App() {
       {/* Settings Modal */}
       <SettingsModal
         isOpen={isSettingsOpen}
+        theme={activeTheme}
         startCountdownSeconds={state.settings.startCountdownSeconds}
         dailyGoalSeconds={state.settings.dailyGoalSeconds}
         liveTimerNotification={state.settings.liveTimerNotification}
         soundAndVibration={state.settings.soundAndVibration}
         notificationStatus={notificationStatus}
+        onChangeTheme={handleChangeTheme}
         onChangeStartCountdown={handleChangeStartCountdown}
         onChangeDailyGoal={handleChangeDailyGoal}
         onChangeNotificationSettings={handleChangeNotificationSettings}
@@ -774,6 +881,7 @@ export default function App() {
         onComplete={handleCompleteTask}
         onDelete={handleDeleteTask}
       />
-    </div>
+      </div>
+    </>
   );
 }

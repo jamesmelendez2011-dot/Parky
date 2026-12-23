@@ -16,73 +16,71 @@ const TIER_STYLES: Record<
   }
 > = {
   idle: {
-    cardClass: 'border-[#E5E5E5] bg-white',
-    fillClass: 'bg-[#D4D4D4]',
-    percentClass: 'text-[#525252]',
-    statusClass: 'text-[#707070]',
+    cardClass: 'goal-card-idle',
+    fillClass: 'bg-[var(--border-strong)]',
+    percentClass: 'goal-text-idle',
+    statusClass: 'goal-status-idle',
   },
   // Below 25%: strictly NO animation
   started: {
-    cardClass: 'border-slate-200 bg-slate-50/40',
+    cardClass: 'goal-card-started',
     fillClass: 'bg-gradient-to-r from-slate-400 to-slate-600',
-    percentClass: 'text-slate-700',
-    statusClass: 'text-slate-600',
+    percentClass: 'goal-text-started',
+    statusClass: 'goal-status-started',
   },
   // 25%–49%: Blue ocean beach waves
   quarter: {
-    cardClass: 'border-sky-200 bg-sky-50/40',
+    cardClass: 'goal-card-quarter',
     fillClass: 'bg-gradient-to-r from-sky-500 to-blue-600',
-    percentClass: 'text-blue-700',
-    statusClass: 'text-blue-700',
+    percentClass: 'goal-text-quarter',
+    statusClass: 'goal-status-quarter',
   },
   // 50%–74%: Amber warm sunbeam golden tide
   half: {
-    cardClass: 'border-amber-200 bg-amber-50/45',
+    cardClass: 'goal-card-half',
     fillClass: 'goal-sunbeam-tide',
-    percentClass: 'text-amber-700',
-    statusClass: 'text-amber-700',
+    percentClass: 'goal-text-half',
+    statusClass: 'goal-status-half',
   },
   // 75%–99%: Cyan-teal flowing diagonal stripes
   three_quarters: {
-    cardClass: 'border-teal-200 bg-teal-50/40',
+    cardClass: 'goal-card-three_quarters',
     fillClass: 'goal-stripes-flow',
-    percentClass: 'text-teal-700',
-    statusClass: 'text-teal-700',
+    percentClass: 'goal-text-three_quarters',
+    statusClass: 'goal-status-three_quarters',
   },
   // 100%–149%: Emerald luminous sheen sweep + soft green aura pulse
   reached: {
-    cardClass: 'border-emerald-300 bg-emerald-50/60 goal-glow-green',
+    cardClass: 'goal-card-reached goal-glow-green',
     fillClass: 'bg-gradient-to-r from-emerald-500 to-green-600 goal-sheen-emerald',
-    percentClass: 'text-emerald-700',
-    statusClass: 'text-emerald-700',
+    percentClass: 'goal-text-reached',
+    statusClass: 'goal-status-reached',
     badgeClass: 'bg-emerald-600 text-white',
   },
   // 150%–199%: Aurora prism flow + twinkling starlight sparkles + violet glow
   exceeded: {
-    cardClass:
-      'border-violet-300 bg-gradient-to-r from-indigo-50/65 via-purple-50/60 to-fuchsia-50/65 goal-glow-violet',
+    cardClass: 'goal-card-exceeded goal-glow-violet',
     fillClass:
       'bg-gradient-to-r from-indigo-500 via-purple-600 to-fuchsia-500 goal-prism-flow',
-    percentClass: 'text-purple-700',
-    statusClass: 'text-purple-700',
+    percentClass: 'goal-text-exceeded',
+    statusClass: 'goal-status-exceeded',
     badgeClass: 'bg-gradient-to-br from-indigo-500 to-fuchsia-600 text-white',
   },
   // 200%+: One big continuous flame across the whole bar + ember flow + rising sparks
   unstoppable: {
-    cardClass:
-      'border-orange-300 bg-gradient-to-r from-amber-50 via-orange-50 to-red-50/85 shadow-[0_0_28px_-6px_rgba(234,88,12,0.52)]',
+    cardClass: 'goal-card-unstoppable',
     fillClass:
       'bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 goal-ember-flow',
-    percentClass: 'text-orange-700',
-    statusClass: 'text-orange-700',
+    percentClass: 'goal-text-unstoppable',
+    statusClass: 'goal-status-unstoppable',
     badgeClass: 'bg-gradient-to-br from-amber-500 to-red-600 text-white',
   },
 };
 
 const MILESTONE_ACTIVE_TEXT: Record<number, string> = {
-  25: 'font-semibold text-blue-700',
-  50: 'font-semibold text-amber-700',
-  75: 'font-semibold text-teal-700',
+  25: 'font-semibold goal-text-quarter',
+  50: 'font-semibold goal-text-half',
+  75: 'font-semibold goal-text-three_quarters',
 };
 
 /** Layered animated ocean waves lapping inside the 25%–49% blue bar */
@@ -280,7 +278,7 @@ export function DailyGoalBar({
               <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
             </span>
           ) : null}
-          <h2 className="text-sm font-semibold text-[#111111] whitespace-nowrap">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)] whitespace-nowrap">
             Daily goal
           </h2>
           <span
@@ -291,8 +289,8 @@ export function DailyGoalBar({
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
-          <p className="hidden sm:block font-mono text-xs tabular-nums text-[#525252]">
-            <span className="font-semibold text-[#111111]">
+          <p className="hidden sm:block font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+            <span className="font-semibold text-[var(--text-primary)]">
               {formatDuration(progress.activeSeconds)}
             </span>
             <span aria-hidden="true"> / </span>
@@ -309,7 +307,7 @@ export function DailyGoalBar({
               type="button"
               onClick={onEditGoal}
               aria-label="Edit daily focus goal"
-              className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[#E5E5E5] bg-white px-2.5 py-1 text-[11px] font-medium text-[#525252] transition-colors hover:border-[#111111] hover:text-[#111111] whitespace-nowrap"
+              className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--text-primary)] whitespace-nowrap"
             >
               <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
               <span>Goal</span>
@@ -323,8 +321,8 @@ export function DailyGoalBar({
         <span className={`text-xs font-medium ${style.statusClass}`}>
           {progress.statusLabel}
         </span>
-        <p className="font-mono text-xs tabular-nums text-[#525252]">
-          <span className="font-semibold text-[#111111]">
+        <p className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+          <span className="font-semibold text-[var(--text-primary)]">
             {formatDuration(progress.activeSeconds)}
           </span>
           <span aria-hidden="true"> / </span>
@@ -344,7 +342,7 @@ export function DailyGoalBar({
             aria-valuemax={200}
             aria-label={`Daily focus goal progress: ${progress.percent}%`}
             className={`relative z-10 h-3.5 w-full overflow-hidden rounded-full ${
-              isUnstoppable ? 'bg-orange-200/70' : 'bg-[#EBEBEB]'
+              isUnstoppable ? 'goal-track-unstoppable' : 'bg-[var(--track-bg)]'
             }`}
           >
             {/* Filled progress bar */}
@@ -362,7 +360,7 @@ export function DailyGoalBar({
                 key={mark}
                 aria-hidden="true"
                 className={`pointer-events-none absolute top-0 h-full w-[1.5px] ${
-                  progress.percent >= mark ? 'bg-white/60' : 'bg-black/10'
+                  progress.percent >= mark ? 'bg-white/60' : 'bg-[var(--calendar-track)]'
                 }`}
                 style={{ left: `${mark}%` }}
               />
@@ -372,7 +370,7 @@ export function DailyGoalBar({
 
         {/* Percentage milestone labels centered under their exact tick marks */}
         <div className="relative mt-1.5 h-4 text-[10px] font-mono tabular-nums">
-          <span className="absolute left-0 top-0 text-[#707070]">0%</span>
+          <span className="absolute left-0 top-0 text-[var(--text-muted)]">0%</span>
           {MILESTONES.slice(0, 3).map((mark) => {
             const reached = progress.percent >= mark;
             return (
@@ -381,8 +379,8 @@ export function DailyGoalBar({
                 style={{ left: `${mark}%` }}
                 className={`absolute top-0 -translate-x-1/2 ${
                   reached
-                    ? MILESTONE_ACTIVE_TEXT[mark] ?? 'font-semibold text-[#111111]'
-                    : 'text-[#A3A3A3]'
+                    ? MILESTONE_ACTIVE_TEXT[mark] ?? 'font-semibold text-[var(--text-primary)]'
+                    : 'text-[var(--text-faint)]'
                 }`}
               >
                 {mark}%
@@ -392,18 +390,18 @@ export function DailyGoalBar({
           <span
             className={`absolute right-0 top-0 ${
               isUnstoppable
-                ? 'inline-flex items-center gap-0.5 font-bold text-orange-700'
+                ? 'inline-flex items-center gap-0.5 font-bold goal-text-unstoppable'
                 : isExceeded
-                ? 'font-bold text-purple-700'
+                ? 'font-bold goal-text-exceeded'
                 : isReachedOrMore
-                ? 'font-bold text-emerald-700'
-                : 'text-[#707070]'
+                ? 'font-bold goal-text-reached'
+                : 'text-[var(--text-muted)]'
             }`}
           >
             {isUnstoppable ? (
               <>
                 <Flame
-                  className="h-3 w-3 fill-orange-500 text-orange-600"
+                  className="h-3 w-3 fill-orange-500 text-orange-500"
                   aria-hidden="true"
                 />
                 <span>200%+</span>

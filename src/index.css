@@ -5,10 +5,180 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+:root,
+[data-theme="white"] {
+  color-scheme: light;
+  --bg-app: #FAFAFA;
+  --bg-surface: #FFFFFF;
+  --bg-surface-muted: #F5F5F5;
+  --bg-surface-hover: #F5F5F5;
+  --bg-surface-inset: #FAFAFA;
+  --bg-nav: rgba(255, 255, 255, 0.95);
+  --border: #E5E5E5;
+  --border-subtle: #F0F0F0;
+  --border-strong: #D4D4D4;
+  --text-primary: #111111;
+  --text-secondary: #525252;
+  --text-muted: #707070;
+  --text-faint: #A3A3A3;
+  --text-disabled: #C4C4C4;
+  --accent: #111111;
+  --accent-hover: #2A2A2A;
+  --accent-fg: #FFFFFF;
+  --track-bg: #EBEBEB;
+  --progress-fill: #111111;
+  --progress-track: #EFEFEF;
+  --wheel-bg: #FAFAFA;
+  --wheel-band: #FFFFFF;
+  --wheel-fade: #FAFAFA;
+  --toggle-off: #D4D4D4;
+  --emerald-bg: rgba(236, 253, 245, 0.78);
+  --emerald-border: #A7F3D0;
+  --emerald-hover: rgba(209, 250, 229, 0.65);
+  --emerald-title: #022C22;
+  --emerald-text: #047857;
+  --emerald-text-muted: rgba(6, 95, 70, 0.85);
+  --emerald-btn-bg: #ECFDF5;
+  --emerald-btn-border: #A7F3D0;
+  --emerald-btn-text: #065F46;
+  --emerald-btn-hover-bg: #D1FAE5;
+  --emerald-btn-hover-border: #34D399;
+  --danger-text: #DC2626;
+  --danger-bg: rgba(220, 38, 38, 0.06);
+  --danger-border: rgba(220, 38, 38, 0.28);
+  --live-banner-bg: #111111;
+  --live-banner-fg: #FFFFFF;
+  --live-banner-muted: #A3A3A3;
+  --live-banner-btn-bg: #FFFFFF;
+  --live-banner-btn-fg: #111111;
+  --focus-ring: #111111;
+  --focus-screen-bg: #111111;
+  --focus-screen-card: #1C1C1C;
+  --focus-screen-border: #2A2A2A;
+  --backdrop: rgba(0, 0, 0, 0.5);
+  --calendar-mark: rgba(17, 17, 17, 0.25);
+  --calendar-track: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="gray"] {
+  color-scheme: dark;
+  --bg-app: #3F3F46;
+  --bg-surface: #4B4B53;
+  --bg-surface-muted: #56565F;
+  --bg-surface-hover: #5E5E68;
+  --bg-surface-inset: #43434B;
+  --bg-nav: rgba(63, 63, 70, 0.96);
+  --border: #666670;
+  --border-subtle: #585862;
+  --border-strong: #7B7B86;
+  --text-primary: #FFFFFF;
+  --text-secondary: #E4E4E7;
+  --text-muted: #D4D4D8;
+  --text-faint: #B0B0B8;
+  --text-disabled: #8A8A94;
+  --accent: #FFFFFF;
+  --accent-hover: #E4E4E7;
+  --accent-fg: #18181B;
+  --track-bg: #63636D;
+  --progress-fill: #FFFFFF;
+  --progress-track: #63636D;
+  --wheel-bg: #43434B;
+  --wheel-band: #56565F;
+  --wheel-fade: #43434B;
+  --toggle-off: #71717A;
+  --emerald-bg: rgba(6, 78, 59, 0.42);
+  --emerald-border: rgba(52, 211, 153, 0.48);
+  --emerald-hover: rgba(6, 78, 59, 0.62);
+  --emerald-title: #ECFDF5;
+  --emerald-text: #6EE7B7;
+  --emerald-text-muted: rgba(209, 250, 229, 0.88);
+  --emerald-btn-bg: rgba(6, 78, 59, 0.45);
+  --emerald-btn-border: rgba(52, 211, 153, 0.48);
+  --emerald-btn-text: #D1FAE5;
+  --emerald-btn-hover-bg: rgba(6, 95, 70, 0.65);
+  --emerald-btn-hover-border: #34D399;
+  --danger-text: #FECACA;
+  --danger-bg: rgba(239, 68, 68, 0.18);
+  --danger-border: rgba(248, 113, 113, 0.46);
+  --live-banner-bg: #27272A;
+  --live-banner-fg: #FFFFFF;
+  --live-banner-muted: #D4D4D8;
+  --live-banner-btn-bg: #FFFFFF;
+  --live-banner-btn-fg: #18181B;
+  --focus-ring: #FFFFFF;
+  --focus-screen-bg: #27272A;
+  --focus-screen-card: #333339;
+  --focus-screen-border: #4A4A53;
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --calendar-mark: rgba(255, 255, 255, 0.45);
+  --calendar-track: rgba(255, 255, 255, 0.18);
+}
+
+[data-theme="black"] {
+  color-scheme: dark;
+  --bg-app: #000000;
+  --bg-surface: #111111;
+  --bg-surface-muted: #1A1A1A;
+  --bg-surface-hover: #222222;
+  --bg-surface-inset: #0A0A0A;
+  --bg-nav: rgba(0, 0, 0, 0.94);
+  --border: #262626;
+  --border-subtle: #1C1C1C;
+  --border-strong: #3A3A3A;
+  --text-primary: #FFFFFF;
+  --text-secondary: #D4D4D4;
+  --text-muted: #A3A3A3;
+  --text-faint: #7A7A7A;
+  --text-disabled: #525252;
+  --accent: #FFFFFF;
+  --accent-hover: #E5E5E5;
+  --accent-fg: #000000;
+  --track-bg: #242424;
+  --progress-fill: #FFFFFF;
+  --progress-track: #262626;
+  --wheel-bg: #0A0A0A;
+  --wheel-band: #1B1B1B;
+  --wheel-fade: #0A0A0A;
+  --toggle-off: #3F3F46;
+  --emerald-bg: rgba(6, 78, 59, 0.34);
+  --emerald-border: rgba(52, 211, 153, 0.38);
+  --emerald-hover: rgba(6, 78, 59, 0.52);
+  --emerald-title: #ECFDF5;
+  --emerald-text: #6EE7B7;
+  --emerald-text-muted: rgba(167, 243, 208, 0.85);
+  --emerald-btn-bg: rgba(6, 78, 59, 0.38);
+  --emerald-btn-border: rgba(52, 211, 153, 0.38);
+  --emerald-btn-text: #D1FAE5;
+  --emerald-btn-hover-bg: rgba(6, 95, 70, 0.58);
+  --emerald-btn-hover-border: #34D399;
+  --danger-text: #FCA5A5;
+  --danger-bg: rgba(239, 68, 68, 0.14);
+  --danger-border: rgba(248, 113, 113, 0.38);
+  --live-banner-bg: #171717;
+  --live-banner-fg: #FFFFFF;
+  --live-banner-muted: #A3A3A3;
+  --live-banner-btn-bg: #FFFFFF;
+  --live-banner-btn-fg: #000000;
+  --focus-ring: #FFFFFF;
+  --focus-screen-bg: #000000;
+  --focus-screen-card: #121212;
+  --focus-screen-border: #262626;
+  --backdrop: rgba(0, 0, 0, 0.72);
+  --calendar-mark: rgba(255, 255, 255, 0.45);
+  --calendar-track: rgba(255, 255, 255, 0.18);
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
+    background-color: var(--bg-app);
+    color: var(--text-primary);
     -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--bg-app);
+    color: var(--text-primary);
   }
 
   button,
@@ -17,9 +187,186 @@
   }
 
   :focus-visible {
-    outline: 2px solid #111111;
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
+}
+
+[data-theme="gray"] .theme-logo-light,
+[data-theme="black"] .theme-logo-light {
+  display: none;
+}
+
+[data-theme="gray"] .theme-logo-dark,
+[data-theme="black"] .theme-logo-dark {
+  display: inline-flex;
+}
+
+[data-theme="gray"] .theme-logo-dark.flex-col,
+[data-theme="black"] .theme-logo-dark.flex-col {
+  display: flex;
+}
+
+/* Goal tier cards & labels adapted for White, Gray, and Black themes */
+.goal-card-idle {
+  border-color: var(--border);
+  background-color: var(--bg-surface);
+}
+.goal-text-idle {
+  color: var(--text-secondary);
+}
+.goal-status-idle {
+  color: var(--text-muted);
+}
+
+.goal-card-started {
+  border-color: #CBD5E1;
+  background-color: rgba(248, 250, 252, 0.55);
+}
+.goal-text-started { color: #334155; }
+.goal-status-started { color: #475569; }
+.cal-tint-started { background-color: rgba(241, 245, 249, 0.78); }
+
+.goal-card-quarter {
+  border-color: #BAE6FD;
+  background-color: rgba(240, 249, 255, 0.55);
+}
+.goal-text-quarter { color: #1D4ED8; }
+.goal-status-quarter { color: #1D4ED8; }
+.cal-tint-quarter { background-color: rgba(224, 242, 254, 0.78); }
+
+.goal-card-half {
+  border-color: #FDE68A;
+  background-color: rgba(255, 251, 235, 0.6);
+}
+.goal-text-half { color: #B45309; }
+.goal-status-half { color: #B45309; }
+.cal-tint-half { background-color: rgba(254, 243, 199, 0.78); }
+
+.goal-card-three_quarters {
+  border-color: #99F6E4;
+  background-color: rgba(240, 253, 250, 0.55);
+}
+.goal-text-three_quarters { color: #0F766E; }
+.goal-status-three_quarters { color: #0F766E; }
+.cal-tint-three_quarters { background-color: rgba(204, 251, 241, 0.8); }
+
+.goal-card-reached {
+  border-color: #6EE7B7;
+  background-color: rgba(236, 253, 245, 0.65);
+}
+.goal-text-reached { color: #047857; }
+.goal-status-reached { color: #047857; }
+.cal-tint-reached { background-color: rgba(209, 250, 229, 0.82); }
+
+.goal-card-exceeded {
+  border-color: #C4B5FD;
+  background-image: linear-gradient(90deg, rgba(238, 242, 255, 0.7), rgba(250, 245, 255, 0.65), rgba(253, 244, 255, 0.7));
+}
+.goal-text-exceeded { color: #7E22CE; }
+.goal-status-exceeded { color: #7E22CE; }
+.cal-tint-exceeded { background-color: rgba(243, 232, 255, 0.84); }
+
+.goal-card-unstoppable {
+  border-color: #FDBA74;
+  background-image: linear-gradient(90deg, #FFFBEB, #FFF7ED, rgba(254, 242, 242, 0.9));
+  box-shadow: 0 0 28px -6px rgba(234, 88, 12, 0.52);
+}
+.goal-text-unstoppable { color: #C2410C; }
+.goal-status-unstoppable { color: #C2410C; }
+.cal-tint-unstoppable { background-color: rgba(255, 237, 213, 0.9); }
+
+[data-theme="gray"] .goal-card-started,
+[data-theme="black"] .goal-card-started {
+  border-color: rgba(148, 163, 184, 0.42);
+  background-color: rgba(51, 65, 85, 0.34);
+}
+[data-theme="gray"] .goal-text-started,
+[data-theme="black"] .goal-text-started,
+[data-theme="gray"] .goal-status-started,
+[data-theme="black"] .goal-status-started { color: #E2E8F0; }
+[data-theme="gray"] .cal-tint-started,
+[data-theme="black"] .cal-tint-started { background-color: rgba(148, 163, 184, 0.22); }
+
+[data-theme="gray"] .goal-card-quarter,
+[data-theme="black"] .goal-card-quarter {
+  border-color: rgba(56, 189, 248, 0.45);
+  background-color: rgba(12, 74, 110, 0.34);
+}
+[data-theme="gray"] .goal-text-quarter,
+[data-theme="black"] .goal-text-quarter,
+[data-theme="gray"] .goal-status-quarter,
+[data-theme="black"] .goal-status-quarter { color: #BAE6FD; }
+[data-theme="gray"] .cal-tint-quarter,
+[data-theme="black"] .cal-tint-quarter { background-color: rgba(56, 189, 248, 0.2); }
+
+[data-theme="gray"] .goal-card-half,
+[data-theme="black"] .goal-card-half {
+  border-color: rgba(251, 191, 36, 0.45);
+  background-color: rgba(120, 53, 15, 0.34);
+}
+[data-theme="gray"] .goal-text-half,
+[data-theme="black"] .goal-text-half,
+[data-theme="gray"] .goal-status-half,
+[data-theme="black"] .goal-status-half { color: #FDE68A; }
+[data-theme="gray"] .cal-tint-half,
+[data-theme="black"] .cal-tint-half { background-color: rgba(251, 191, 36, 0.2); }
+
+[data-theme="gray"] .goal-card-three_quarters,
+[data-theme="black"] .goal-card-three_quarters {
+  border-color: rgba(45, 212, 191, 0.45);
+  background-color: rgba(19, 78, 74, 0.38);
+}
+[data-theme="gray"] .goal-text-three_quarters,
+[data-theme="black"] .goal-text-three_quarters,
+[data-theme="gray"] .goal-status-three_quarters,
+[data-theme="black"] .goal-status-three_quarters { color: #99F6E4; }
+[data-theme="gray"] .cal-tint-three_quarters,
+[data-theme="black"] .cal-tint-three_quarters { background-color: rgba(45, 212, 191, 0.2); }
+
+[data-theme="gray"] .goal-card-reached,
+[data-theme="black"] .goal-card-reached {
+  border-color: rgba(52, 211, 153, 0.5);
+  background-color: rgba(6, 78, 59, 0.44);
+}
+[data-theme="gray"] .goal-text-reached,
+[data-theme="black"] .goal-text-reached,
+[data-theme="gray"] .goal-status-reached,
+[data-theme="black"] .goal-status-reached { color: #A7F3D0; }
+[data-theme="gray"] .cal-tint-reached,
+[data-theme="black"] .cal-tint-reached { background-color: rgba(52, 211, 153, 0.22); }
+
+[data-theme="gray"] .goal-card-exceeded,
+[data-theme="black"] .goal-card-exceeded {
+  border-color: rgba(192, 132, 252, 0.5);
+  background-image: linear-gradient(90deg, rgba(49, 46, 129, 0.45), rgba(88, 28, 135, 0.45), rgba(112, 26, 117, 0.45));
+}
+[data-theme="gray"] .goal-text-exceeded,
+[data-theme="black"] .goal-text-exceeded,
+[data-theme="gray"] .goal-status-exceeded,
+[data-theme="black"] .goal-status-exceeded { color: #E9D5FF; }
+[data-theme="gray"] .cal-tint-exceeded,
+[data-theme="black"] .cal-tint-exceeded { background-color: rgba(168, 85, 247, 0.24); }
+
+[data-theme="gray"] .goal-card-unstoppable,
+[data-theme="black"] .goal-card-unstoppable {
+  border-color: rgba(251, 146, 60, 0.55);
+  background-image: linear-gradient(90deg, rgba(120, 53, 15, 0.46), rgba(124, 45, 18, 0.48), rgba(127, 29, 29, 0.48));
+  box-shadow: 0 0 28px -6px rgba(249, 115, 22, 0.55);
+}
+[data-theme="gray"] .goal-text-unstoppable,
+[data-theme="black"] .goal-text-unstoppable,
+[data-theme="gray"] .goal-status-unstoppable,
+[data-theme="black"] .goal-status-unstoppable { color: #FED7AA; }
+[data-theme="gray"] .cal-tint-unstoppable,
+[data-theme="black"] .cal-tint-unstoppable { background-color: rgba(249, 115, 22, 0.26); }
+
+.goal-track-unstoppable {
+  background-color: rgba(254, 215, 170, 0.72);
+}
+[data-theme="gray"] .goal-track-unstoppable,
+[data-theme="black"] .goal-track-unstoppable {
+  background-color: rgba(251, 146, 60, 0.28);
 }
 
 .tabular-nums {
@@ -471,6 +818,171 @@
 
 .goal-spark {
   animation: spark-rise 1.35s ease-out infinite;
+}
+
+/* ===================================================
+   Parky Launch Intro (GPU-only, razor-sharp, zero blur)
+   =================================================== */
+
+@keyframes intro-halo-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
+@keyframes intro-ribbon-reveal {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 46% 0 46%);
+    transform: scale(0.9);
+  }
+  28% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0% 0 0%);
+    transform: scale(1);
+  }
+}
+
+@keyframes intro-ribbon-lift {
+  0% {
+    opacity: 1;
+    transform: translateY(18px);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes intro-ribbon-sheen {
+  0% {
+    opacity: 0;
+    transform: translateX(-160%) skewX(-22deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(340%) skewX(-22deg);
+  }
+}
+
+@keyframes intro-wordmark-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes intro-lockup-exit {
+  0% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.08) translateY(-10px);
+  }
+}
+
+@keyframes intro-curtain-exit {
+  0% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.96;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-veil-flash {
+  0% {
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.14;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-app-reveal {
+  0% {
+    transform: scale(0.982) translateY(8px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+.intro-halo-in {
+  animation: intro-halo-in 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.intro-ribbon-reveal {
+  will-change: transform, opacity, clip-path;
+  animation: intro-ribbon-reveal 680ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+
+.intro-ribbon-lift {
+  will-change: transform;
+  animation: intro-ribbon-lift 1120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.intro-ribbon-sheen {
+  will-change: transform, opacity;
+  animation: intro-ribbon-sheen 760ms cubic-bezier(0.22, 1, 0.36, 1) 520ms both;
+}
+
+.intro-wordmark-rise {
+  will-change: transform, opacity;
+  animation: intro-wordmark-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) 680ms both;
+}
+
+.intro-lockup-exit {
+  will-change: transform, opacity;
+  animation: intro-lockup-exit 420ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+}
+
+.intro-curtain-exit {
+  will-change: opacity;
+  animation: intro-curtain-exit 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-veil-flash {
+  animation: intro-veil-flash 560ms ease-out forwards;
+}
+
+.intro-app-reveal {
+  transform-origin: center top;
+  animation: intro-app-reveal 580ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

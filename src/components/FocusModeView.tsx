@@ -129,7 +129,7 @@ export function FocusModeView({
       <div
         data-testid="focus-mode-screen"
         data-session-status={isCountingDown ? 'countdown' : 'ready'}
-        className={`fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-[#111111] px-5 py-6 text-white sm:px-8 sm:py-8 ${
+        className={`fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-[var(--focus-screen-bg)] px-5 py-6 text-white sm:px-8 sm:py-8 ${
           isExiting ? 'anim-overlay-out' : 'anim-overlay-in'
         }`}
       >
@@ -140,7 +140,7 @@ export function FocusModeView({
               handleCancelCountdown();
               onBackToMyDay();
             }}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#A3A3A3] transition-colors hover:bg-[#1C1C1C] hover:text-white whitespace-nowrap shrink-0"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#B5B5B5] transition-colors hover:bg-[var(--focus-screen-card)] hover:text-white whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>My Day</span>
@@ -226,7 +226,7 @@ export function FocusModeView({
                 <button
                   type="button"
                   onClick={handleCancelCountdown}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#2A2A2A] px-5 py-2 text-xs font-medium text-[#A3A3A3] transition-colors hover:border-white hover:text-white"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[var(--focus-screen-border)] px-5 py-2 text-xs font-medium text-[#B5B5B5] transition-colors hover:border-white hover:text-white"
                 >
                   Cancel countdown
                 </button>
@@ -284,7 +284,7 @@ export function FocusModeView({
     <div
       data-testid="focus-mode-screen"
       data-session-status={session.status}
-      className={`fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-[#111111] px-5 py-6 text-white sm:px-8 sm:py-8 ${
+      className={`fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-[var(--focus-screen-bg)] px-5 py-6 text-white sm:px-8 sm:py-8 ${
         isExiting ? 'anim-overlay-out' : 'anim-overlay-in'
       }`}
     >
@@ -293,7 +293,7 @@ export function FocusModeView({
         <button
           type="button"
           onClick={onBackToMyDay}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#A3A3A3] transition-colors hover:bg-[#1C1C1C] hover:text-white whitespace-nowrap shrink-0"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#B5B5B5] transition-colors hover:bg-[var(--focus-screen-card)] hover:text-white whitespace-nowrap shrink-0"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>My Day</span>
@@ -308,7 +308,7 @@ export function FocusModeView({
               className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 isFloatingOpen
                   ? 'border-emerald-500/60 bg-emerald-950/60 text-emerald-300'
-                  : 'border-[#2A2A2A] bg-[#1C1C1C] text-[#A3A3A3] hover:border-white hover:text-white'
+                  : 'border-[var(--focus-screen-border)] bg-[var(--focus-screen-card)] text-[#B5B5B5] hover:border-white hover:text-white'
               }`}
             >
               <PictureInPicture2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -319,7 +319,7 @@ export function FocusModeView({
             <button
               type="button"
               onClick={onRequestNotifications}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#2A2A2A] bg-[#1C1C1C] px-2.5 py-1.5 text-xs font-medium text-[#A3A3A3] transition-colors hover:border-white hover:text-white whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--focus-screen-border)] bg-[var(--focus-screen-card)] px-2.5 py-1.5 text-xs font-medium text-[#B5B5B5] transition-colors hover:border-white hover:text-white whitespace-nowrap shrink-0"
             >
               <Bell className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Enable notification bar</span>
@@ -355,7 +355,7 @@ export function FocusModeView({
         {/* Subtle hairline progress bar */}
         <div
           aria-hidden="true"
-          className="mt-6 h-[2px] w-full max-w-sm overflow-hidden bg-[#2A2A2A]"
+          className="mt-6 h-[2px] w-full max-w-sm overflow-hidden bg-[var(--focus-screen-border)]"
         >
           <div
             className="h-full bg-white transition-[width] duration-300"
@@ -381,7 +381,7 @@ export function FocusModeView({
           <div
             role="region"
             aria-label="Timer expiration options"
-            className="mt-10 w-full max-w-md rounded-2xl border border-[#2A2A2A] bg-[#1C1C1C] p-5 text-left sm:p-6"
+            className="mt-10 w-full max-w-md rounded-2xl border border-[var(--focus-screen-border)] bg-[var(--focus-screen-card)] p-5 text-left sm:p-6"
           >
             <p className="text-sm font-semibold text-white">
               Your allocated time has ended
@@ -433,9 +433,9 @@ export function FocusModeView({
                 </div>
               )}
 
-              <div className="border-t border-[#2A2A2A] pt-4">
+              <div className="border-t border-[var(--focus-screen-border)] pt-4">
                 <div className="mb-2.5 flex items-center justify-between">
-                  <p className="text-xs font-medium text-[#A3A3A3]">
+                  <p className="text-xs font-medium text-[#B5B5B5]">
                     Extend session
                   </p>
                   <button
@@ -456,7 +456,7 @@ export function FocusModeView({
                       key={mins}
                       type="button"
                       onClick={() => onExtend(session.id, mins * 60)}
-                      className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border border-[#2A2A2A] bg-[#111111] px-3 py-2 text-xs font-medium tabular-nums text-white transition-colors hover:border-white whitespace-nowrap"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border border-[var(--focus-screen-border)] bg-[var(--focus-screen-bg)] px-3 py-2 text-xs font-medium tabular-nums text-white transition-colors hover:border-white whitespace-nowrap"
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{mins}m</span>
@@ -479,7 +479,7 @@ export function FocusModeView({
                     <button
                       type="button"
                       onClick={handleApplyCustomExtension}
-                      className="min-h-[44px] w-full rounded-lg border border-[#2A2A2A] bg-[#111111] px-4 py-2 text-xs font-medium text-white transition-colors hover:border-white whitespace-nowrap"
+                      className="min-h-[44px] w-full rounded-lg border border-[var(--focus-screen-border)] bg-[var(--focus-screen-bg)] px-4 py-2 text-xs font-medium text-white transition-colors hover:border-white whitespace-nowrap"
                     >
                       Add {customExtensionSeconds > 0 ? formatDuration(customExtensionSeconds) : 'custom'}
                     </button>
@@ -498,19 +498,19 @@ export function FocusModeView({
           <div
             role="group"
             aria-label="Confirm finishing task"
-            className="anim-pop-in mt-10 w-full max-w-sm rounded-2xl border border-emerald-500/40 bg-[#1C1C1C] p-4"
+            className="anim-pop-in mt-10 w-full max-w-sm rounded-2xl border border-emerald-500/40 bg-[var(--focus-screen-card)] p-4"
           >
             <p className="text-sm font-medium text-white">
               Finish this task now?
             </p>
-            <p className="mt-1 text-xs text-[#A3A3A3]">
+            <p className="mt-1 text-xs text-[#B5B5B5]">
               Your active focus time will be recorded as completed.
             </p>
             <div className="mt-4 flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setConfirmingFinish(false)}
-                className="min-h-[46px] flex-1 rounded-xl border border-[#333333] bg-[#111111] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:border-white whitespace-nowrap"
+                className="min-h-[46px] flex-1 rounded-xl border border-[var(--focus-screen-border)] bg-[var(--focus-screen-bg)] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:border-white whitespace-nowrap"
               >
                 Keep going
               </button>
@@ -553,7 +553,7 @@ export function FocusModeView({
             <button
               type="button"
               onClick={() => setConfirmingFinish(true)}
-              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#2A2A2A] bg-[#1C1C1C] px-6 py-3 text-sm font-medium text-white transition-colors hover:border-emerald-500 hover:text-emerald-300 whitespace-nowrap"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--focus-screen-border)] bg-[var(--focus-screen-card)] px-6 py-3 text-sm font-medium text-white transition-colors hover:border-emerald-500 hover:text-emerald-300 whitespace-nowrap"
             >
               <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
               <span>Finish</span>

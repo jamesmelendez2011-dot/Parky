@@ -201,7 +201,10 @@ self.addEventListener('notificationclick', (event) => {
         }
 
         if (self.clients.openWindow) {
-          await self.clients.openWindow(data.url || '/');
+          const params = new URLSearchParams({ from: 'notification' });
+          if (data.sessionId) params.set('session', String(data.sessionId));
+          if (data.taskId) params.set('task', String(data.taskId));
+          await self.clients.openWindow(`/?${params.toString()}`);
         }
       })
   );
